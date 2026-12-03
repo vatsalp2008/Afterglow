@@ -13,17 +13,17 @@ A short screen recording of Afterglow for the README and portfolio. Each shot sh
 
 ## Shots
 
-| # | Time | Show | Caption (optional, on screen) |
-| --- | --- | --- | --- |
-| 1 | 0:00–0:06 | The landing page: the hero drawing itself in. Click **Start painting**. | Paint with light, using your hands. |
-| 2 | 0:06–0:20 | **Darkroom painting.** Pinch and draw a slow spiral, then a quick signature. Move your hand toward the camera mid-stroke: the line gets brighter and thicker. | Pinch to draw. Closer is brighter. |
-| 3 | 0:20–0:28 | **Brushes.** Open palm, the menu appears. Point at Brush, pinch, and choose Ribbon. Draw a wave while turning your wrist: the nib twists. | An open palm opens the menu. |
-| 4 | 0:28–0:36 | **Shape snapping.** Draw a rough circle, then a wobbly rectangle: both snap to clean shapes. | Rough shapes snap to clean ones. |
-| 5 | 0:36–0:48 | **A doodle and Refine.** Draw a quick sun or a house. "Looks like a house?" appears; pinch it. Then frame the drawing with both hands (thumbs together, index fingers up). The clean line art draws itself in. | Framing with both hands refines it. |
-| 6 | 0:48–1:05 | **Paint together.** Click **Paint together** in the dock, and send the link. Split screen, or film both screens: your friend's glowing cursor and name appear, and you both draw on one canvas. | Share a link, paint together. |
-| 7 | 1:05–1:13 | **The Filter Lab** (`/lab/`): the raw and filtered fingertip paths on a recorded hand, and the jitter and lag numbers. | Every number is measured. |
-| 8 | 1:13–1:20 | **Stats** (H): tracking fps, capture-to-ink latency, frame time. | About 60 ms from camera to light. |
-| 9 | 1:20–1:25 | **Timelapse.** Press T: the whole session replays, then fades. End on the URL. | Afterglow, plus the live URL |
+| #   | Time      | Show                                                                                                                                                                                                           | Caption (optional, on screen)       |
+| --- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1   | 0:00–0:06 | The landing page: the hero drawing itself in. Click **Start painting**.                                                                                                                                        | Paint with light, using your hands. |
+| 2   | 0:06–0:20 | **Darkroom painting.** Pinch and draw a slow spiral, then a quick signature. Move your hand toward the camera mid-stroke: the line gets brighter and thicker.                                                  | Pinch to draw. Closer is brighter.  |
+| 3   | 0:20–0:28 | **Brushes.** Open palm, the menu appears. Point at Brush, pinch, and choose Ribbon. Draw a wave while turning your wrist: the nib twists.                                                                      | An open palm opens the menu.        |
+| 4   | 0:28–0:36 | **Shape snapping.** Draw a rough circle, then a wobbly rectangle: both snap to clean shapes.                                                                                                                   | Rough shapes snap to clean ones.    |
+| 5   | 0:36–0:48 | **A doodle and Refine.** Draw a quick sun or a house. "Looks like a house?" appears; pinch it. Then frame the drawing with both hands (thumbs together, index fingers up). The clean line art draws itself in. | Framing with both hands refines it. |
+| 6   | 0:48–1:05 | **Paint together.** Click **Paint together** in the dock, and send the link. Split screen, or film both screens: your friend's glowing cursor and name appear, and you both draw on one canvas.                | Share a link, paint together.       |
+| 7   | 1:05–1:13 | **The Filter Lab** (`/lab/`): the raw and filtered fingertip paths on a recorded hand, and the jitter and lag numbers.                                                                                         | Every number is measured.           |
+| 8   | 1:13–1:20 | **Stats** (H): tracking fps, capture-to-ink latency, frame time.                                                                                                                                               | About 60 ms from camera to light.   |
+| 9   | 1:20–1:25 | **Timelapse.** Press T: the whole session replays, then fades. End on the URL.                                                                                                                                 | Afterglow, plus the live URL        |
 
 ## Tips
 
