@@ -261,3 +261,40 @@ Jitter is measured on `01-still-hand` while it's held still (2.5–9.9 s): RMS o
 - **One Euro gives the best trade-off by a wide margin**: 45% less jitter for 20 ms of lag.
 - **A constant-velocity Kalman fits hand motion poorly.** Smoothing comparably costs 115–145 ms, and it overshoots a sudden stop by 27%. This is shown in its unit tests.
 - **The first version of this metric was misleading.** It included the hand entering the frame, which showed smoothing as _adding_ jitter. Restricting it to the labeled still stretch fixed that.
+
+## Refine (Phase 5)
+
+These results back [ADR 0016](adr/0016-refine.md).
+
+**Reproduce:** `pnpm --filter @afterglow/api smoke:refine -- --runs 20 [--svg out.svg]`. It needs `GEMINI_API_KEY` in `apps/api/.env`, and each run is one request on that key's quota. The script:
+
+- sends a sketched house through the API's own `/refine` code to the real model;
+- sends a 512x512 grayscale PNG of 3 strokes, the same one every run;
+- paces the runs to fit the API's rate limit of 6 a minute.
+
+**Method:** the time from the request entering `/refine` to the checked answer. That covers the upload to Gemini, the model's time, and the Zod and path checks. The API runs in the same process as the script, so the hop from a browser to the API isn't included.
+
+|         |                                                   |
+| ------- | ------------------------------------------------- |
+| Machine | MacBook Pro (Mac15,7), Apple M3 Pro, home network |
+| Model   | `gemini-3.5-flash-lite`, temperature 0.4          |
+| Date    | 2026-12-02, 20 runs over 4 minutes                |
+
+### Results
+
+| Runs | Succeeded | p50    | p95 (the slowest run) |
+| ---- | --------- | ------ | --------------------- |
+| 20   | 20        | 1.41 s | 2.42 s                |
+
+- **Every run returned valid line art.** The script stops at the first failure. Each of the last 12 runs, whose output was kept, answered "a house" in 3 paths at the first attempt.
+- **The answer lands on the sketch.** It straightened the walls and roof and squared the door, and it extended the eave line to meet the walls:
+
+  ![The sketch in grey under the refined answer in orange](benchmarks/refine-house.svg)
+
+- **In the studio,** the refined strokes then draw themselves in, which takes up to 4 s more. The stats panel (H) shows the browser's own number as "Refine round trip", from sending the picture to having the art.
+
+### What these numbers don't cover
+
+- **One small sketch.** Bigger drawings get longer answers with more paths, which take longer to generate.
+- **One network, at one time of day.** The provider's load varies, and the flagship models were overloaded when Refine's model was chosen (ADR 0016). The deployed API is measured again in Phase 7.
+- **The browser's own work:** encoding the 1024x1024 PNG and uploading it to the API.
