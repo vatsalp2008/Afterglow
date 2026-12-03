@@ -356,8 +356,12 @@ These results back [ADR 0018](adr/0018-rooms.md).
 | -------------------------------------------------------- | ---- | ------------------------- | ---------------------- |
 | In the same process (loopback)                           | 100  | 1.5 / 2.9 ms              | 0.5 / 1.0 ms           |
 | The Docker image (`apps/realtime/Dockerfile`), localhost | 50   | 4.0 / 5.1 ms              | 1.5 / 2.1 ms           |
+| Railway, Virginia (`iad`)                                | 100  | 94 / 179 ms               | 91 / 122 ms            |
+| Railway, California (`sfo`)                              | 100  | 76 / 157 ms               | 73 / 116 ms            |
+| Railway, California (`sfo`), again                       | 100  | 76 / 159 ms               | 71 / 157 ms            |
 
 ### What these numbers don't cover
 
-- **The network.** These are the software's own cost: encoding, the server's relay, and decoding. Over the internet, add the round trip to the server. The deployed server will be measured once it's hosted (Phase 6's gate).
+- **Other places.** The local rows are the software's own cost: encoding, the server's relay, and decoding. In the Railway rows, both clients ran on one machine in the western US, so each change made one round trip from there to Railway and back. People elsewhere see their own round trip; a plain ping to Railway's edge took 41–93 ms from there.
+- **Moving the server to California** (the owner's side of the country) took about 19 ms off the median. The rest is mostly the network between the clients and Railway.
 - **The studio's own pacing.** It sends live strokes at most 30 times a second, so a point can wait up to 33 ms before it's sent, plus up to one display frame to draw.

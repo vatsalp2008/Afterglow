@@ -1,6 +1,6 @@
 # 0018: Rooms: one shared drawing, live strokes alongside, your own strokes to change
 
-- Status: accepted (hosting still to choose)
+- Status: accepted
 - Date: 2026-12-03
 
 ## Context
@@ -79,7 +79,15 @@ The owner decided two things:
 10. **Deployment:**
     - **The Dockerfile** (`apps/realtime/Dockerfile`, built from the repository root) works on any host that runs Docker images. Rooms are saved to a disk mounted at `/data`.
     - **Image contents:** it holds only the server and its three runtime dependencies. A `.dockerignore` keeps `.env` files and local-only files out of the build.
-    - **Not yet:** the host isn't chosen, so there's no host-specific config yet.
+    - **The host is Railway's free plan.** The owner compared free options first and chose it. It needs no card, has a monthly allowance of $5 (this server should use about $1.30 of it), and runs this image unchanged. If the allowance runs out, the service stops until the next month; it's never billed.
+    - **The settings** were made with the Railway CLI and its public API, because Railway's config files are deprecated. They're recorded in `apps/realtime/README.md`:
+      - built from this Dockerfile;
+      - a 500 MB volume at `/data`;
+      - a `/health` check before each deploy goes live;
+      - restarts on failure;
+      - sleeps while nobody is connected;
+      - redeploys only when the server's files change, and only after CI passes.
+    - **Region: California** (`sfo`), near the owner. Railway first placed it in Virginia; moving the service and its volume was free and kept the saved rooms. California measured 19 ms faster at the median (Evidence).
 
 ## Evidence
 
@@ -114,10 +122,14 @@ The owner decided two things:
   | ------------------------------ | ------------------------- | ---------------------- |
   | In the same process (loopback) | 1.5 / 2.9 ms              | 0.5 / 1.0 ms           |
   | The Docker image, local        | 4.0 / 5.1 ms              | 1.5 / 2.1 ms           |
-
-  That's the software's own cost. The gate's number comes from the deployed server.
+  | Railway, Virginia (`iad`)      | 94 / 179 ms               | 91 / 122 ms            |
+  | Railway, California (`sfo`)    | 76 / 157 ms               | 73 / 116 ms            |
+  - **Local rows:** the software's own cost.
+  - **Railway rows:** the clients ran on the owner's machine in the western US, so each change made the round trip from there to Railway and back. A plain ping to Railway's edge took 41–93 ms from there.
+  - **California,** run again, measured 76 / 159 ms and 71 / 157 ms.
 
 - **The Docker image** builds and passes its health check. After a restart, its saved room was still there.
+- **The deployed server** passes the same two-person browser test, with the studio built to use it. A room written before two restarts and the move to California was still there after them.
 
 ## Alternatives considered
 
@@ -126,11 +138,19 @@ The owner decided two things:
 - **Strokes stored in each person's own frame.** Then a 16:9 window and a 4:3 camera wouldn't line up.
 - **Everyone can change everything.** The owner chose your own strokes only, so nobody can wipe a friend's work by accident or as a joke.
 - **A hosted Yjs service,** such as Liveblocks. It caps connections per room and adds an outside account, and the brief asks for our own server.
-- **Cloudflare Durable Objects.** That would mean rewriting the server on another framework, and its free plan's daily request caps would be used up quickly by live strokes.
+- **Cloudflare Durable Objects,** on the free plan. Checked against Cloudflare's docs and the `y-partyserver` source:
+  - **A rewrite:** the server and the client's connection code would be rewritten with `y-partyserver`. Its sleep-while-idle mode is opt-in, and it reloads a room from storage on waking. It also doesn't save when a room empties, despite its README.
+  - **A CPU limit:** 10 ms of CPU per message on Workers Free, which loading a large room on waking may not fit.
+  - **A daily request cap** (100,000), which may not count WebSocket messages at the 20:1 rate on the free plan, since the docs list that rate under paid. Without it, one person drawing would use the day's allowance in about 40 minutes, and a full room of 8 in under 5.
+- **Other free hosts:**
+  - **Fly.io:** a card is needed, and going over its $5 bills you.
+  - **Render:** no disk on the free tier.
+  - **Oracle's always-free servers:** a card, a phone number, and a server to look after.
 
 ## Consequences
 
 - **Anyone with the link can join.** Links are unguessable, but they're the only access control, and rooms are kept for 30 days after their last change.
+- **It sleeps when nobody is connected.** The first person after a sleep waits for it to wake, and the studio shows "Joining the room…" meanwhile.
 - **One server instance.** Rooms and connection counts live in its memory, so more instances would need Hocuspocus's Redis extension.
 - **A room's document isn't capped,** apart from each message's size.
 - **Clocks differ between devices.** Fading and replay order for someone else's strokes are off by the difference between the two devices' clocks, usually well under a second.
