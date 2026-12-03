@@ -34,6 +34,8 @@ jobs:
       - name: Core pipeline bench, against its budgets
         run: pnpm bench
       - run: pnpm build
+      - name: Initial JS budget
+        run: pnpm --filter @afterglow/web check:bundle
       - name: Install Playwright Chromium
         run: pnpm --filter @afterglow/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
