@@ -1,0 +1,2 @@
+# Room links (/r/<id>) are the studio's own page; the studio reads the room from the address.
+/r/* / 200

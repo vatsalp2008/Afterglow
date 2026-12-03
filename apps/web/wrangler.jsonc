@@ -1,0 +1,15 @@
+// The site on Cloudflare Workers, as static assets only: no Worker code runs (ADR 0019).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "afterglow",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./dist",
+    // A path with no file is a 404, not the studio's page: a missing script then fails as a
+    // missing script. Room links (/r/<id>) are rewritten to the studio in public/_redirects.
+    "not_found_handling": "none",
+  },
+  // The live site at afterglow.<subdomain>.workers.dev, and a version URL for each upload.
+  "workers_dev": true,
+  "preview_urls": true,
+}

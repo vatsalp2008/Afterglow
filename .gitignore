@@ -8,6 +8,8 @@ test-results
 # Lighthouse CI's runs and reports
 .lighthouseci
 apps/web/lighthouse
+# Wrangler's local state
+.wrangler
 *.log
 .DS_Store
 
