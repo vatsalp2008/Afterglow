@@ -1,0 +1,21 @@
+# Keep the image build small, and keep secrets and local-only files out of it.
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+**/playwright-report
+**/test-results
+.git
+**/.env
+**/.env.*
+!**/.env.example
+AFTERGLOW_PROJECT_BRIEF.md
+CLAUDE.md
+ml
+fixtures/sessions
+fixtures/golden
+fixtures/shapes
+fixtures/doodles
+apps/web/public
+apps/realtime/data
+docs
