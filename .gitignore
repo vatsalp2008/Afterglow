@@ -5,6 +5,9 @@ coverage
 .vite
 playwright-report
 test-results
+# Lighthouse CI's runs and reports
+.lighthouseci
+apps/web/lighthouse
 *.log
 .DS_Store
 

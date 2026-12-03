@@ -14,7 +14,8 @@
     "bench:render": "node scripts/bench-render.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "test:soak": "playwright test --project soak",
-    "test:browsers": "playwright test --project firefox --project edge"
+    "test:browsers": "playwright test --project firefox --project edge",
+    "test:lighthouse": "lhci autorun"
   },
   "dependencies": {
     "@afterglow/collab": "workspace:*",
@@ -32,6 +33,7 @@
     "zustand": "catalog:"
   },
   "devDependencies": {
+    "@lhci/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

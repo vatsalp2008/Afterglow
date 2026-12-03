@@ -295,6 +295,9 @@ export class Studio {
     void loadHero().then((drawing) => {
       this.heroDrawing = drawing;
       this.startHero();
+      // The landing page has started painting: Lighthouse CI budgets this mark (apps/web/lighthouserc.json),
+      // and its absence means the renderer or the hero didn't run.
+      if (drawing && this.mode === 'intro') performance.mark('hero-start');
     });
 
     const listen = <K extends keyof HTMLElementEventMap>(
