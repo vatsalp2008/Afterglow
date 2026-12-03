@@ -47,12 +47,14 @@ import {
   type SessionRecording,
   type ShapeKind,
   type Stroke,
+  type StrokeStore,
   type StrokeStyle,
   type Timeline,
   type ToolGesture,
   type Vec2,
   type Viewport,
 } from '@afterglow/core';
+import type { Cursor } from '@afterglow/collab';
 import { LightRenderer, strokesToSvg } from '@afterglow/render';
 import {
   CameraError,
@@ -69,6 +71,8 @@ import { menuTree, runByGesture } from '../app/commands';
 import { showToast, useStudioStore, type StartError, type StudioState } from '../app/store';
 import { DemoPen } from './demoPen';
 import { DoodleModel } from './doodleModel';
+import { me, newRoomId } from './identity';
+import type { RoomSession } from './room';
 import { REFINE_PROBLEM_COPY, refineProblem } from './refineCopy';
 import { refineImage } from './refineImage';
 import { download, downloadJson, fileName, stamp } from './download';
@@ -177,7 +181,16 @@ function trackerPreference(): 'worker' | 'main' {
 
 export class Studio {
   private renderer: LightRenderer;
-  private history = new History();
+  /** The strokes: a local History, or a room's shared strokes while in one (ADR 0018). */
+  private history: StrokeStore = new History();
+  private room: RoomSession | null = null;
+  /** The room being joined while its code loads. */
+  private joining: string | null = null;
+  /** Shared clock minus session clock, fixed when joining a room. */
+  private roomClock = 0;
+  /** Other people's strokes in progress, in local units. */
+  private remoteLive: Stroke[] = [];
+  private remoteCursorEls = new Map<string, HTMLDivElement>();
   private builder = new StrokeBuilder(newId);
   private identity = new HandIdentity();
   private filter = new LandmarkFilter(useStudioStore.getState().filter);
@@ -359,7 +372,7 @@ export class Studio {
       return;
     }
     this.videoSize = { width: recording.meta.videoWidth, height: recording.meta.videoHeight };
-    this.frame = frameForAspect(this.videoSize.width / this.videoSize.height);
+    this.setFrame(frameForAspect(this.videoSize.width / this.videoSize.height));
     this.renderer.setVideo(null);
     this.tracker = new FixtureTracker(recording, {
       loop,
@@ -381,7 +394,7 @@ export class Studio {
 
   startPointer(): void {
     this.releaseCamera();
-    this.frame = frameForAspect(16 / 9);
+    this.setFrame(frameForAspect(16 / 9));
     useStudioStore.setState({ inputMode: 'pointer', error: null });
     this.enterStudio();
   }
@@ -525,8 +538,168 @@ export class Studio {
     this.releaseCamera();
     for (const d of this.disposers) d();
     for (const el of this.cursorEls.values()) el.remove();
+    this.room?.destroy();
+    this.room = null;
+    for (const el of this.remoteCursorEls.values()) el.remove();
     this.menuPointerEl?.remove();
     this.renderer.dispose();
+  }
+
+  // ---- rooms (ADR 0018) ----------------------------------------------------------
+
+  /**
+   * Joins a shared room. With `seed`, those strokes go into the room once it has synced,
+   * as one undo step (starting a room from the drawing on screen).
+   */
+  async joinRoom(id: string, seed: readonly Stroke[] = []): Promise<void> {
+    if (this.room?.id === id || this.joining === id) return;
+    this.leaveRoom(false);
+    const user = me();
+    this.joining = id;
+    useStudioStore.setState({
+      room: { id, status: 'connecting', me: { name: user.name, color: user.color }, people: [] },
+      drawingName: null,
+      guess: null,
+    });
+    // Room code (Yjs and the provider) loads only when someone joins a room.
+    const { RoomSession } = await import('./room');
+    if (this.joining !== id) return;
+    this.joining = null;
+    this.stopReplay();
+    for (const s of this.builder.finishAll()) this.history.add(s);
+    this.roomClock = Date.now() - this.now();
+    const room = new RoomSession(
+      id,
+      user,
+      this.frame,
+      this.roomClock,
+      {
+        onStatus: (status) => this.setRoomInfo({ status }),
+        onPeople: (peers) => this.setRoomInfo({ people: peers.map((p) => ({ name: p.name, color: p.color })) }),
+      },
+      () => this.now(),
+    );
+    this.room = room;
+    this.history = room.strokes;
+    this.syncedVersion = -1;
+    this.guessedGroup = '';
+    this.setRoomInfo({ status: room.state });
+    if (seed.length > 0) {
+      void room.synced.then(() => {
+        if (this.room === room) room.strokes.replace([], seed);
+      });
+    }
+  }
+
+  /** Starts a room from the drawing on screen, and puts its link in the address bar. */
+  async startRoom(): Promise<void> {
+    if (this.room || this.joining) return;
+    for (const s of this.builder.finishAll()) this.history.add(s);
+    const seed = [...this.history.strokes];
+    const id = newRoomId();
+    window.history.pushState(null, '', `${import.meta.env.BASE_URL}r/${id}`);
+    await Promise.all([this.joinRoom(id, seed), this.copyRoomLink(true)]);
+  }
+
+  /** Leaves the room. With `keep`, its picture stays on screen as a drawing of your own. */
+  leaveRoom(keep = true): void {
+    if (this.joining) {
+      this.joining = null;
+      useStudioStore.setState({ room: null });
+    }
+    const room = this.room;
+    if (!room) return;
+    for (const s of this.builder.finishAll()) this.history.add(s);
+    const strokes = keep ? [...room.strokes.strokes] : [];
+    room.destroy();
+    this.room = null;
+    this.history = new History(strokes);
+    this.syncedVersion = -1;
+    this.remoteLive = [];
+    this.liveDirty = true;
+    for (const el of this.remoteCursorEls.values()) el.remove();
+    this.remoteCursorEls.clear();
+    useStudioStore.setState({ room: null });
+    if (keep) {
+      window.history.pushState(null, '', import.meta.env.BASE_URL);
+      showToast('You left the room. Its picture stays here as your own drawing.');
+    }
+  }
+
+  /** The room's link, on the clipboard if the browser allows it. */
+  async copyRoomLink(started = false): Promise<void> {
+    const id = useStudioStore.getState().room?.id;
+    if (!id) return;
+    const url = `${location.origin}${import.meta.env.BASE_URL}r/${id}`;
+    const lead = started ? 'Room started. ' : '';
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(`${lead}Link copied: anyone with it can paint here.`);
+    } catch {
+      showToast(`${lead}Share this link: ${url}`);
+    }
+  }
+
+  private setRoomInfo(patch: Partial<NonNullable<StudioState['room']>>): void {
+    const room = useStudioStore.getState().room;
+    if (room) useStudioStore.setState({ room: { ...room, ...patch } });
+  }
+
+  /** A new canvas frame (the camera started, or stopped); a room follows it. */
+  private setFrame(frame: FrameSize): void {
+    this.frame = frame;
+    this.room?.setFrame(frame);
+  }
+
+  /** The strokes this person may change: all of them alone, their own in a room. */
+  private mine(): Stroke[] {
+    return this.history.strokes.filter((s) => this.history.owns(s));
+  }
+
+  /** This person's pens, in canvas units, for the room to show as their cursors. */
+  private myCursors(): Cursor[] {
+    if (this.mode !== 'studio') return [];
+    return [...this.pens.values()].map((pen) => ({
+      ...viewToCanvas(pen.p, this.frame),
+      drawing: pen.state === 'drawing',
+    }));
+  }
+
+  /** Everyone else's cursors, each person's first one labeled with their name. */
+  private drawRemoteCursors(): void {
+    const wanted = new Map<string, { at: Vec2; drawing: boolean; color: string; name: string }>();
+    if (this.room && this.mode === 'studio') {
+      for (const peer of this.room.peers) {
+        peer.cursors.forEach((c, i) =>
+          wanted.set(`${String(peer.clientId)}:${String(i)}`, {
+            at: c,
+            drawing: c.drawing,
+            color: peer.color,
+            name: i === 0 ? peer.name : '',
+          }),
+        );
+      }
+    }
+    for (const [key, el] of this.remoteCursorEls) {
+      if (!wanted.has(key)) {
+        el.remove();
+        this.remoteCursorEls.delete(key);
+      }
+    }
+    for (const [key, c] of wanted) {
+      let el = this.remoteCursorEls.get(key);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'pen-cursor remote-cursor';
+        this.els.cursors.appendChild(el);
+        this.remoteCursorEls.set(key, el);
+      }
+      const at = canvasToScreen(c.at, this.fit);
+      el.style.transform = `translate3d(${String(at.x)}px, ${String(at.y)}px, 0)`;
+      el.dataset['state'] = c.drawing ? 'drawing' : 'hover';
+      el.dataset['name'] = c.name;
+      el.style.setProperty('--pen', c.color);
+    }
   }
 
   private enterStudio(): void {
@@ -554,7 +727,7 @@ export class Studio {
   private useVideoFrame(): void {
     const v = this.els.video;
     this.videoSize = { width: v.videoWidth, height: v.videoHeight };
-    this.frame = frameForAspect(v.videoWidth / v.videoHeight);
+    this.setFrame(frameForAspect(v.videoWidth / v.videoHeight));
     this.resize();
   }
 
@@ -581,7 +754,7 @@ export class Studio {
 
   /** Clears at once: the gesture menu and the dock ask for confirmation themselves. */
   clear(): void {
-    if (this.replay || this.history.strokes.length === 0) return;
+    if (this.replay || !this.history.strokes.some((s) => this.history.owns(s))) return;
     this.history.clear();
     this.forgetName();
   }
@@ -604,13 +777,13 @@ export class Studio {
 
   /** Clearing needs a second press within 2.5 s. */
   requestClear(): void {
-    if (this.replay || this.history.strokes.length === 0) return;
+    if (this.replay || !this.history.strokes.some((s) => this.history.owns(s))) return;
     const t = performance.now();
     if (t < this.clearArmedUntil) {
       this.clearArmedUntil = 0;
       this.history.clear();
       this.forgetName();
-      showToast('Canvas cleared. Undo brings it back.');
+      showToast(this.room ? 'Your strokes cleared. Undo brings them back.' : 'Canvas cleared. Undo brings it back.');
     } else {
       this.clearArmedUntil = t + 2500;
       showToast('Press clear again to erase everything');
@@ -689,8 +862,9 @@ export class Studio {
     }
     this.stopReplay();
     for (const s of this.builder.finishAll()) this.history.add(s);
-    const replaced = this.history.strokes.length > 0;
-    this.history.replace(this.history.strokes, strokes);
+    const mine = this.history.strokes.filter((s) => this.history.owns(s));
+    const replaced = mine.length > 0;
+    this.history.replace(mine, strokes);
     this.guessedGroup = '';
     useStudioStore.setState({ drawingName: parsed.drawing.title ?? null, guess: null });
     const count = `${String(strokes.length)} ${strokes.length === 1 ? 'stroke' : 'strokes'}`;
@@ -1102,7 +1276,8 @@ export class Studio {
     const path = session ? [session.last, at] : [at];
     this.erasing.set(ev.handKey, { group, last: at });
     const radius = ERASER_RADII[useStudioStore.getState().size];
-    const { removed, added } = eraseStrokes(this.history.strokes, path, radius, newId);
+    const mine = this.history.strokes.filter((s) => this.history.owns(s));
+    const { removed, added } = eraseStrokes(mine, path, radius, newId);
     this.history.replace(removed, added, group);
     if (removed.length > 0) this.markInk();
   }
@@ -1185,7 +1360,7 @@ export class Studio {
   async refine(): Promise<void> {
     if (this.refining || this.replay || this.mode !== 'studio') return;
     for (const st of this.builder.finishAll()) this.history.add(st);
-    const sent = [...this.history.strokes];
+    const sent = this.mine();
     const box = refineBox(sent);
     if (!box) {
       showToast('Nothing to refine yet. Draw something first.');
@@ -1265,7 +1440,7 @@ export class Studio {
     const s = useStudioStore.getState();
     if (s.capturing || s.menu || s.interruption || s.guess || s.drawingName) return;
     if (this.builder.activeStrokes().length > 0 || this.erasing.size > 0) return;
-    const group = latestGroup(this.history.strokes);
+    const group = latestGroup(this.mine());
     const key = groupKey(group);
     if (!key || key === this.guessedGroup || !groupSettled(group, now)) return;
     this.guessedGroup = key;
@@ -1273,7 +1448,7 @@ export class Studio {
       (g) => {
         this.doodleMs = g.ms;
         // The canvas may have changed while the model loaded or ran.
-        if (g.probability < MIN_GUESS || groupKey(latestGroup(this.history.strokes)) !== key) return;
+        if (g.probability < MIN_GUESS || groupKey(latestGroup(this.mine())) !== key) return;
         if (useStudioStore.getState().drawingName) return;
         useStudioStore.setState({ guess: { label: g.label, ...this.guessSpot(group) } });
       },
@@ -1432,6 +1607,10 @@ export class Studio {
     let fadeNow = now;
 
     if (this.demo) this.runDemo(now);
+    if (this.room && this.room.tick(now, this.builder.activeStrokes(), this.myCursors())) {
+      this.remoteLive = this.room.remoteLive();
+      this.liveDirty = true;
+    }
     if (this.replay) {
       fadeNow = this.updateReplay(now);
     } else {
@@ -1446,7 +1625,11 @@ export class Studio {
       }
       if (this.liveDirty) {
         this.liveDirty = false;
-        this.renderer.setLive(this.mode === 'intro' ? this.demoBuilder.activeStrokes() : this.builder.activeStrokes());
+        this.renderer.setLive(
+          this.mode === 'intro'
+            ? this.demoBuilder.activeStrokes()
+            : [...this.builder.activeStrokes(), ...this.remoteLive],
+        );
       }
       this.checkDoodle(now);
     }
@@ -1459,6 +1642,7 @@ export class Studio {
     }
     this.renderRate.tick(ts);
     this.drawCursors();
+    this.drawRemoteCursors();
     if (this.overlayDirty) this.drawOverlay();
     const cost = performance.now() - startedAt;
     this.frameCost.push(cost);

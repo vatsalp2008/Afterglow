@@ -18,6 +18,7 @@ import {
 import type { CameraDevice, CameraErrorKind, CameraResolution } from '@afterglow/tracking';
 import { PALETTE } from '@afterglow/ui/tokens';
 import type { RenderBenchResult } from '../studio/renderBench';
+import type { RoomStatus } from '../studio/room';
 import type { BlockSummary } from '../studio/trackerBench';
 import type { SizeId } from './brushes';
 
@@ -79,6 +80,15 @@ export interface BenchState {
 const reducedMotionQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const reducedMotion = reducedMotionQuery?.matches ?? false;
 
+export interface RoomInfo {
+  id: string;
+  status: RoomStatus;
+  /** This person, as the room sees them. */
+  me: { name: string; color: string };
+  /** Everyone else here. */
+  people: Array<{ name: string; color: string }>;
+}
+
 export interface StudioState {
   phase: Phase;
   inputMode: InputMode;
@@ -132,6 +142,8 @@ export interface StudioState {
   guess: { label: string; x: number; y: number } | null;
   /** A refine is on its way. */
   refining: boolean;
+  /** The shared room this studio is in (ADR 0018), or null when painting alone. */
+  room: RoomInfo | null;
   /** Hand drawing is paused (a fist, or P); the pointer still draws. */
   paused: boolean;
   /** How many times each tool gesture was recognized this session. */
@@ -208,6 +220,7 @@ export const useStudioStore = create<StudioState>()(() => ({
   drawingName: null,
   guess: null,
   refining: false,
+  room: null,
   hasDrawn: false,
   paused: false,
   gestures: {},

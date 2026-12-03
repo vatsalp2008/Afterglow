@@ -64,3 +64,15 @@
   font: inherit;
   white-space: nowrap;
 }
+
+.note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fog);
+}
+
+.note strong {
+  color: var(--paper);
+  font-weight: 500;
+}

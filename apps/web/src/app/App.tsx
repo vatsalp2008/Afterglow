@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { roomFromPath } from '../studio/identity';
 import { Studio } from '../studio/studio';
 import styles from './App.module.css';
 import { Dock } from './Dock';
@@ -14,6 +15,7 @@ import { RadialMenu } from './RadialMenu';
 import { useShortcuts } from './shortcuts';
 import { useStudioStore } from './store';
 import { RenderBench } from './RenderBench';
+import { RoomChip } from './RoomChip';
 import { TrackerBench } from './TrackerBench';
 
 // Developer tools: ?fixture=<name>[&loop], ?record=fixtures|guest|shapes|doodles, ?bench=tracker|render
@@ -59,6 +61,9 @@ export function App() {
     // The studio owns WebGL and camera resources bound to these DOM nodes, so it
     // can only be created after mount; this runs once.
     setStudio(instance);
+    // A room link (/r/<id>) joins that room (ADR 0018); its strokes show once painting starts.
+    const room = roomFromPath(location.pathname, import.meta.env.BASE_URL);
+    if (instance && room) void instance.joinRoom(room);
     if (instance && fixture) void instance.startFixture(fixture, params.has('loop'));
     else if (instance && !params.has('bench') && !params.has('record')) void startIfAllowed(instance);
     return () => {
@@ -83,6 +88,7 @@ export function App() {
           <Help />
           <Dock studio={studio} />
           <Hud studio={studio} />
+          <RoomChip studio={studio} />
           <InterruptionCard studio={studio} />
           <DoodleGuess studio={studio} />
           {params.get('record') === 'fixtures' && <FixtureCapture studio={studio} />}

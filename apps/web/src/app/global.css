@@ -117,3 +117,21 @@ button {
     transition: none;
   }
 }
+
+/* Someone else in the room (ADR 0018): their color, and their name by their first cursor. */
+.remote-cursor::before {
+  opacity: 0.75;
+}
+
+.remote-cursor::after {
+  content: attr(data-name);
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pen);
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(11, 15, 34, 0.9);
+  opacity: 0.9;
+}

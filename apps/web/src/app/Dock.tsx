@@ -137,6 +137,7 @@ export function Dock({ studio }: { studio: Studio }) {
           <CommandButton id={s.recordingVideo ? 'stop' : 'video'} studio={studio} s={s} />
         </span>
         <SaveMenu studio={studio} s={s} />
+        {s.room === null && <CommandButton id="room:start" studio={studio} s={s} pressed={false} />}
       </div>
       <Divider />
       <IconButton label="Help (?)" pressed={s.helpOpen} onClick={() => set({ helpOpen: !s.helpOpen })}>

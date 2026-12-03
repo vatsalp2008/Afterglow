@@ -95,6 +95,10 @@ export function Help() {
         </IconButton>
       </header>
       {hands ? [gestures, keys] : [keys, gestures]}
+      <p className={styles.note}>
+        <strong>Paint together:</strong> the dock’s room button makes a link to share. Up to 8 people paint on one
+        canvas, and each changes and undoes only their own strokes.
+      </p>
     </Panel>
   );
 }
