@@ -72,7 +72,7 @@ export const METRICS: readonly Metric[] = [
   },
   {
     name: 'First download',
-    result: '90 KB of JavaScript',
+    result: '92 KB of JavaScript',
     method: 'Gzipped, before the renderer loads; checked in CI',
     href: `${BENCHMARKS}#initial-download-phase-7`,
   },
