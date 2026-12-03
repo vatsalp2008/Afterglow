@@ -1,25 +1,30 @@
-.intro {
+/* The landing page scrolls over the studio's canvas: the hero lets the canvas show through
+   (where the renderer replays the hero drawing), and the sections below cover it. */
+.landing {
   position: fixed;
   inset: 0;
+  overflow-y: auto;
+  z-index: 10;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing {
+    scroll-behavior: auto;
+  }
+}
+
+.hero {
   display: flex;
   align-items: center;
+  min-height: 100svh;
   padding: 0 clamp(24px, 8vw, 120px);
-  background: linear-gradient(90deg, rgba(11, 15, 34, 0.92) 0%, rgba(11, 15, 34, 0.6) 38%, rgba(11, 15, 34, 0) 62%);
-  z-index: 10;
+  /* Darkens behind the text only; the drawing on the right stays bright. */
+  background: linear-gradient(90deg, rgba(11, 15, 34, 0.9) 0%, rgba(11, 15, 34, 0.55) 30%, rgba(11, 15, 34, 0) 44%);
 }
 
 .card {
-  max-width: 460px;
-}
-
-.tag {
-  display: inline-block;
-  margin: 0 0 20px;
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--fog);
-  font-size: 12.5px;
+  max-width: 440px;
 }
 
 .title {
@@ -39,12 +44,6 @@
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: -0.01em;
-}
-
-.body {
-  margin: 14px 0 0;
-  color: var(--fog);
-  line-height: 1.6;
 }
 
 .actions {
@@ -73,4 +72,181 @@
   color: var(--fog);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.more {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--paper);
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.more:hover {
+  text-decoration-color: var(--paper);
+}
+
+/* ---- below the hero ------------------------------------------------------- */
+
+.section {
+  position: relative;
+  padding: clamp(56px, 9vw, 104px) clamp(24px, 8vw, 120px);
+  background: var(--night-deep);
+}
+
+.section + .section {
+  padding-top: 0;
+}
+
+.section h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.intro {
+  max-width: 620px;
+  margin: 14px 0 0;
+  color: var(--fog);
+  line-height: 1.6;
+}
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 28px 20px;
+  max-width: 1200px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline li {
+  position: relative;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.step {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--sodium);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pipeline h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.pipeline p {
+  margin: 8px 0 0;
+  color: var(--fog);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.note {
+  max-width: 620px;
+  margin: 40px 0 0;
+  color: var(--fog);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.metrics {
+  width: 100%;
+  max-width: 1200px;
+  margin: 36px 0 0;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics th,
+.metrics td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.metrics thead th {
+  color: var(--fog);
+  font-weight: 500;
+}
+
+.metrics tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.metrics td:nth-child(2) {
+  color: var(--paper);
+}
+
+.metrics a {
+  color: var(--fog);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.metrics a:hover {
+  color: var(--paper);
+}
+
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.footer a {
+  color: var(--paper);
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.footer a:hover {
+  text-decoration-color: var(--paper);
+}
+
+/* Phones: the text sits at the top, and the drawing along the bottom (see hero.ts). */
+@media (max-aspect-ratio: 1/1) {
+  .hero {
+    align-items: flex-start;
+    padding-top: clamp(48px, 12vh, 120px);
+    background: linear-gradient(180deg, rgba(11, 15, 34, 0.9) 0%, rgba(11, 15, 34, 0.6) 40%, rgba(11, 15, 34, 0) 56%);
+  }
+
+  .metrics thead {
+    display: none;
+  }
+
+  .metrics tr {
+    display: grid;
+    gap: 4px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .metrics th,
+  .metrics td {
+    padding: 0;
+    border: 0;
+  }
 }
