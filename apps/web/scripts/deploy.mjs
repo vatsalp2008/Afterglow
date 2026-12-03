@@ -57,11 +57,15 @@ function workerExists() {
   throw new Error('could not tell whether the Worker exists');
 }
 
-/** Checks that `origin` serves this build as the live site should. Returns a problem, or null. */
-async function problem(origin) {
+/**
+ * Checks that `origin` serves this build as the live site should. Returns a problem, or null.
+ * A version's own address is marked noindex by Cloudflare; the live site must not be.
+ */
+async function problem(origin, live) {
   const get = (path) => fetch(new URL(path, origin), { headers: { 'user-agent': USER_AGENT }, redirect: 'manual' });
   const home = await get('/');
   if (home.status !== 200) return `/ answered ${String(home.status)}`;
+  if (live && /noindex/i.test(home.headers.get('x-robots-tag') ?? '')) return '/ is marked noindex';
   if (!(await home.text()).includes(builtScript)) return '/ is not this build yet';
   if (home.headers.get('content-security-policy') !== builtPolicy)
     return '/ lacks the Content-Security-Policy in _headers';
@@ -75,10 +79,10 @@ async function problem(origin) {
 }
 
 /** Waits up to two minutes for `origin` to serve this build correctly (a change takes moments to spread). */
-async function waitUntilServed(origin) {
+async function waitUntilServed(origin, { live }) {
   let last = '';
   for (const end = Date.now() + 120_000; Date.now() < end;) {
-    last = (await problem(origin).catch((err) => String(err))) ?? '';
+    last = (await problem(origin, live).catch((err) => String(err))) ?? '';
     if (!last) {
       console.log(`${origin} serves this build.`);
       return;
@@ -88,10 +92,11 @@ async function waitUntilServed(origin) {
   throw new Error(`${origin}: ${last}`);
 }
 
-function lighthouse(origin) {
+function lighthouse(origin, { live }) {
   const run = spawnSync('pnpm', ['exec', 'lhci', 'autorun'], {
     stdio: 'inherit',
-    env: { ...process.env, LIGHTHOUSE_URL: origin },
+    // A version's own address is noindex on purpose (lighthouserc.cjs).
+    env: { ...process.env, LIGHTHOUSE_URL: origin, LIGHTHOUSE_NOINDEX: live ? '0' : '1' },
   });
   if (run.status !== 0) throw new Error(`Lighthouse failed its budgets on ${origin}`);
 }
@@ -101,19 +106,19 @@ if (workerExists()) {
   const upload = must(wrangler('versions', 'upload', '--message', message), 'Uploading the version');
   const version = upload.records.find((r) => r.type === 'version-upload');
   if (!version?.version_id || !version.preview_url) throw new Error('the upload gave no version URL (preview_urls)');
-  await waitUntilServed(version.preview_url);
-  lighthouse(version.preview_url);
+  await waitUntilServed(version.preview_url, { live: false });
+  lighthouse(version.preview_url, { live: false });
   must(wrangler('versions', 'deploy', `${version.version_id}@100%`, '--yes', '--message', message), 'Going live');
   // A version URL is <version prefix>-<worker>.<subdomain>.workers.dev; the live site drops the prefix.
   live = `https://${new URL(version.preview_url).host.replace(/^[^-]+-/, '')}/`;
-  await waitUntilServed(live);
+  await waitUntilServed(live, { live: true });
 } else {
   console.log('The Worker has never been deployed: deploying it directly.');
   const deploy = must(wrangler('deploy', '--message', message), 'Deploying');
   live = deploy.records.find((r) => r.type === 'deploy')?.targets?.[0];
   if (!live) throw new Error('the deploy gave no workers.dev address');
-  await waitUntilServed(live);
-  lighthouse(live);
+  await waitUntilServed(live, { live: true });
+  lighthouse(live, { live: true });
 }
 
 console.log(`Live: ${live}`);

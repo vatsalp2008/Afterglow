@@ -5,6 +5,25 @@
 const deployed = process.env.LIGHTHOUSE_URL;
 const pages = (origin) => [new URL('/', origin).href, new URL('/lab/', origin).href];
 
+// Cloudflare marks a version's own address noindex (an x-robots-tag header), so that search
+// engines keep to the live site. Auditing such an address (LIGHTHOUSE_NOINDEX=1), every SEO audit
+// but crawlability must pass, and the deploy checks the live address for the header instead.
+const SEO_BUT_CRAWLABLE = [
+  'document-title',
+  'meta-description',
+  'http-status-code',
+  'link-text',
+  'crawlable-anchors',
+  'robots-txt',
+  'hreflang',
+  'canonical',
+  'image-alt',
+];
+const seo =
+  process.env.LIGHTHOUSE_NOINDEX === '1'
+    ? Object.fromEntries(SEO_BUT_CRAWLABLE.map((id) => [id, ['error', { minScore: 1 }]]))
+    : { 'categories:seo': ['error', { minScore: 1 }] };
+
 module.exports = {
   ci: {
     collect: {
@@ -22,7 +41,7 @@ module.exports = {
           assertions: {
             'categories:accessibility': ['error', { minScore: 1 }],
             'categories:best-practices': ['error', { minScore: 1 }],
-            'categories:seo': ['error', { minScore: 1 }],
+            ...seo,
             'first-contentful-paint': ['error', { maxNumericValue: 1800, aggregationMethod: 'median' }],
             'largest-contentful-paint': ['error', { maxNumericValue: 2500, aggregationMethod: 'median' }],
             'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],

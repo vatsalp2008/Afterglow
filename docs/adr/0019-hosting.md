@@ -51,7 +51,7 @@ The site is static. Vite builds three pages: the studio, the Filter Lab, and the
 
 5. **Deploys** (`apps/web/scripts/deploy.mjs`). CI's deploy job runs on main, after every other job has passed:
    1. Upload the build as a new version. It isn't live, but it has its own URL.
-   2. Check that version there: the landing page, a room link, the Filter Lab, a 404 for a missing file, and the Content-Security-Policy. Then run Lighthouse, with the same budgets as CI's run on the build.
+   2. Check that version there: the landing page, a room link, the Filter Lab, a 404 for a missing file, and the Content-Security-Policy. Then run Lighthouse, with the same budgets as CI's run on the build, except crawlability. Cloudflare marks a version's own address noindex, so that search engines keep to the live site. Every other SEO audit must pass, and the live address is checked for that header instead.
    3. Make it live, and wait until the live address serves it.
    - **The first upload** of a Worker must be a plain `wrangler deploy`, so the first run goes live directly and is checked after.
    - **Credentials:** an API token limited to editing Workers on the owner's account, and the account's ID. Both are GitHub secrets; nothing in the repository grants access.

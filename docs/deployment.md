@@ -39,9 +39,9 @@ CI's deploy job runs [`apps/web/scripts/deploy.mjs`](../apps/web/scripts/deploy.
    - the Filter Lab loads;
    - a missing file answers 404.
 
-   Then Lighthouse, with the budgets in [`apps/web/lighthouserc.cjs`](../apps/web/lighthouserc.cjs).
+   Then Lighthouse, with the budgets in [`apps/web/lighthouserc.cjs`](../apps/web/lighthouserc.cjs). One SEO audit is left out there: Cloudflare marks a version's own address noindex, so search engines keep to the live site.
 
-3. **Make the version live,** then wait until the live address serves it, and check it the same way.
+3. **Make the version live,** then wait until the live address serves it, and check it the same way, including that it isn't marked noindex.
 
 If any step fails, the live site stays as it was. The run keeps the Lighthouse reports as its `lighthouse-deployed` artifact.
 
