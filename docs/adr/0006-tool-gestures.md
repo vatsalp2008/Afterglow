@@ -58,8 +58,13 @@ From `pnpm --filter @afterglow/fixtures eval`. Gesture windows are labeled in [`
 
 ## Known gaps
 
-- **`10` can't show re-arming.** The palm stays open and spread between raises, and a held pose fires once until it ends, so raises 2 and 3 don't fire. The thumb relaxes on the third raise, which ends the pose. It re-forms while lowered and fires at 12 s, which counts as a false trigger. This is tracked as an expected failure in the golden tests. The new scenario `16-open-palm-2` drops the hand out of view between holds, so it can test re-arming.
-- **`12`'s swipes can't be scored.** The hand moves left, right, left, right, left, right, left at the same speed each way. It isn't known which moves were swipes, and the first move starts before the recording does. Under the return rule, the 3 rightward moves fire as redo and the leftward ones count as returns. That may be the opposite of what was meant. The new scenario `17-swipes-2` has an exact expected result: 3 undos, then 3 redos.
+- **`10` can't show re-arming.** The palm stays open and spread between raises, and a held pose fires once until it ends, so raises 2 and 3 don't fire. The thumb relaxes on the third raise, which ends the pose. It re-forms while lowered and fires at 12 s, which counts as a false trigger. This is tracked as an expected failure in the golden tests. **`16-open-palm-2` (recorded 2026-12-03) shows re-arming works:** with the hand lowered or out of view between holds, all 3 holds open the menu, with no false triggers.
+- **`12`'s swipes can't be scored.** The hand moves left, right, left, right, left, right, left at the same speed each way. It isn't known which moves were swipes, and the first move starts before the recording does. Under the return rule, the 3 rightward moves fire as redo and the leftward ones count as returns. That may be the opposite of what was meant. The scenario `17-swipes-2` asked for 3 undos, then 3 redos.
+- **`17` shows where the return rule breaks: winding up.** Recorded 2026-12-03:
+  - **What the hand did:** after the first left swipe and its return, it moved further right (4.0–4.5 s) to get room, then swiped left (4.9 s).
+  - **What the pipeline did:** the wind-up started 1.6 s after the last swipe, so it isn't a return, and it fired as a redo. The real swipe then started within 1 s of the wind-up, so it was taken as the return and ignored. One wind-up turns a swipe into its opposite.
+  - **The result:** 2 undos and 3 redos, against the 3 undos and 3 redos asked for. All the moves are similarly fast, as in `12`.
+  - **Open question for the owner:** keep the rule and its cost, or change the gesture. For example, swiping left only (undo), with redo from the menu, would make every rightward move harmless.
 - All the thresholds come from one person's hands.
 
 ## Alternatives considered

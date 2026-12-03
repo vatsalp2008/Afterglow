@@ -65,6 +65,7 @@ The owner's choices:
 
 ## Consequences
 
-- Choosing an item from a real hand isn't covered by a recording yet. The guided scenario `18-menu-select` covers it once recorded.
+- **Choosing an item with a real hand is covered by `18-menu-select`** (recorded 2026-12-03). The menu opens on the palm hold, Size is highlighted, and the pinch opens its submenu. The second pinch lands a little off the center, so it chooses an item instead of going back. Neither pinch draws.
+  - **Submenus in replays:** replays used to run a ring with no submenus, so a choice there closed the menu and the next pinch drew. They now run the studio's own menu tree, and a test keeps the two the same.
 - Saving an image or a video by gesture starts a download with no click behind it. Browsers may ask to allow downloads from the site, and this hasn't been checked on Safari.
 - The menu sits over the drawing while it's open; nothing draws until it closes.

@@ -143,9 +143,9 @@ These results decided [ADR 0004](adr/0004-hand-identity-by-position.md) and [ADR
 - `eval --filters`: the filter comparison.
 - The Filter Lab (`/lab/` in the web app) shows the same jitter and lag for any recording and filter settings, with the signals plotted. An e2e test checks that it reproduces the numbers below.
 
-Everything is computed offline from the 15 recordings in [`fixtures/sessions`](../fixtures/sessions), scored against [`fixtures/labels.json`](../fixtures/labels.json). The golden snapshots in [`fixtures/golden`](../fixtures/golden) lock the results in CI.
+Everything is computed offline from the recordings in [`fixtures/sessions`](../fixtures/sessions), scored against [`fixtures/labels.json`](../fixtures/labels.json). The golden snapshots in [`fixtures/golden`](../fixtures/golden) lock the results in CI.
 
-**Data:** 15 sessions by one person, recorded in Safari 26.6 on the M3 Pro's built-in camera at 640x480, with 19–30 fps tracking.
+**Data:** 15 sessions by one person, recorded in Safari 26.6 on the M3 Pro's built-in camera at 640x480, with 19–30 fps tracking. Three more (`16`–`18`), recorded on 2026-12-03, complete the gesture checks below. The stroke-detection tables cover the first 15.
 
 - They include hard cases: low light (`07`, `14`) and wrist rotation (`08`, `15`).
 - Six never pinch: a still hand, a relaxed hand, an open palm, a fist, two-finger swipes, and a two-hand frame (`01`, `09`–`13`).
@@ -230,16 +230,20 @@ Fewer errors and more coverage still pull against each other, so the sweep also 
 
 These results decided [ADR 0006](adr/0006-tool-gestures.md). Gestures are scored against labeled windows: each labeled gesture must be detected inside its window, and anything else detected is a false trigger.
 
-| Recording                          | Labeled      | Detected | False triggers |
-| ---------------------------------- | ------------ | -------- | -------------- |
-| `11-fist`                          | 4 pauses     | 4        | 0              |
-| `13-frame`                         | 3 refines    | 3        | 0              |
-| `10-open-palm`                     | 3 menu opens | 1        | 1              |
-| `12-swipes`                        | not labeled  | 3 redos  | –              |
-| The 11 recordings without gestures | none         | none     | **0**          |
+| Recording                          | Labeled      | Detected         | False triggers |
+| ---------------------------------- | ------------ | ---------------- | -------------- |
+| `11-fist`                          | 4 pauses     | 4                | 0              |
+| `13-frame`                         | 3 refines    | 3                | 0              |
+| `10-open-palm`                     | 3 menu opens | 1                | 1              |
+| `12-swipes`                        | not labeled  | 3 redos          | –              |
+| `16-open-palm-2`                   | 3 menu opens | 3                | 0              |
+| `17-swipes-2`                      | not labeled  | 2 undos, 3 redos | –              |
+| `18-menu-select`                   | 1 menu open  | 1                | 0              |
+| The 11 recordings without gestures | none         | none             | **0**          |
 
-- **`10` falls short by design.** The palm never closes between raises, and a held pose fires once until it ends.
-- **`12` can't be scored**, because it isn't known which of its moves were swipes and which were returns. ADR 0006 has both, and the re-record scenarios that fix them.
+- **`10` falls short by design.** The palm never closes between raises, and a held pose fires once until it ends. **`16` shows re-arming works:** with the hand lowered or out of view between holds, each hold opens the menu.
+- **`12` and `17` can't be scored**, because it isn't known which of their moves were swipes and which were returns. `17` was recorded to fix that, but the hand also winds up the other way before some swipes, and the return rule counts a wind-up as a swipe ([ADR 0006](adr/0006-tool-gestures.md)).
+- **`18` covers choosing from the menu with a real hand:** the menu opens, Size is highlighted, and the pinch opens its submenu. Neither of its pinches draws.
 - **Nothing fires on any drawing recording**, including two hands drawing at once (`06`) and a hand leaving the frame (`05`).
 
 ### Smoothing filters
