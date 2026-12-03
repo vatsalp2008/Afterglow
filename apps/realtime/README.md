@@ -36,3 +36,43 @@ pnpm --filter @afterglow/realtime dev
 - expiry;
 - refusing other origins;
 - edits made while disconnected merging on reconnect.
+
+## Deployment (Railway)
+
+The server runs on Railway's free plan, at `https://realtime-production-67bb8097.up.railway.app` (WebSockets at `wss://` on the same host). Railway's config files (`railway.json`) are deprecated, so the settings were made with the Railway CLI and its public API. They're listed here, so the service can be rebuilt from scratch.
+
+| Setting           | Value                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project / service | `afterglow` / `realtime`, production environment                                                                                               |
+| Source            | GitHub `vatsalp2008/Afterglow`, branch `main`, built and deployed on each push that touches a watch path, once CI has passed ("Wait for CI")   |
+| Build             | This Dockerfile, built from the repository root: `dockerfilePath` and the `RAILWAY_DOCKERFILE_PATH` variable set to `apps/realtime/Dockerfile` |
+| Watch paths       | `/apps/realtime/**`, `/pnpm-lock.yaml`, `/pnpm-workspace.yaml`, `/package.json`, `/.dockerignore`                                              |
+| Health check      | `GET /health`, 60 s to pass before a deploy goes live                                                                                          |
+| Restarts          | On failure, up to 5 times                                                                                                                      |
+| Sleep             | On: the service sleeps when nobody is connected, and the next connection wakes it                                                              |
+| Volume            | 500 MB at `/data`, where `DATABASE_PATH` (`/data/rooms.sqlite`) points                                                                         |
+| Region            | California (`sfo`)                                                                                                                             |
+| Domain            | Generated (`*.up.railway.app`); the port comes from `PORT`, which Railway sets                                                                 |
+
+Rebuilding it from scratch, from the repository root, with the CLI logged in:
+
+```sh
+railway init --name afterglow
+railway add --service realtime
+railway variable set RAILWAY_DOCKERFILE_PATH=apps/realtime/Dockerfile --service realtime --skip-deploys
+railway volume --service <service id> add --mount-path /data
+# The rest of the settings through the public API (see `railway api describe ServiceInstanceUpdateInput`):
+railway api 'mutation { serviceInstanceUpdate(serviceId: "<service id>", environmentId: "<environment id>", input: {
+  dockerfilePath: "apps/realtime/Dockerfile", healthcheckPath: "/health", healthcheckTimeout: 60,
+  restartPolicyType: ON_FAILURE, restartPolicyMaxRetries: 5, sleepApplication: true,
+  watchPatterns: ["/apps/realtime/**", "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/package.json", "/.dockerignore"],
+  multiRegionConfig: { sfo: { numReplicas: 1 } } }) }'
+railway service source connect --repo vatsalp2008/Afterglow --branch main --service realtime
+railway domain --service realtime
+# "Wait for CI": find the trigger id with the deploymentTriggers query, then
+railway api 'mutation { deploymentTriggerUpdate(id: "<trigger id>", input: { checkSuites: true }) { checkSuites } }'
+```
+
+Still to do: **`ALLOWED_ORIGINS`** is set once the studio has its public address (Phase 7). Until then, any origin may connect.
+
+Measured latency is in [docs/benchmarks.md](../../docs/benchmarks.md#room-sync-phase-6).
