@@ -41,7 +41,7 @@ flowchart LR
   FIX[FixtureTracker<br/>recorded session] -->|HandFrame| IDN
   IDN --> FLT[LandmarkFilter<br/>One Euro per landmark]
   FLT --> GST[PinchTracker<br/>hysteresis, rejoin, fist gate]
-  FLT --> TOOL[ToolGestureTracker<br/>palm, fist, swipe, frame]
+  FLT --> TOOL[ToolGestureTracker<br/>palm, fist, frame]
   GST -->|pen state| TOOL
   TOOL -->|open palm| MENU[MenuController<br/>radial menu, point and pinch]
   GST -->|pinch| MENU

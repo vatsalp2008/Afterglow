@@ -230,19 +230,19 @@ Fewer errors and more coverage still pull against each other, so the sweep also 
 
 These results decided [ADR 0006](adr/0006-tool-gestures.md). Gestures are scored against labeled windows: each labeled gesture must be detected inside its window, and anything else detected is a false trigger.
 
-| Recording                          | Labeled      | Detected         | False triggers |
-| ---------------------------------- | ------------ | ---------------- | -------------- |
-| `11-fist`                          | 4 pauses     | 4                | 0              |
-| `13-frame`                         | 3 refines    | 3                | 0              |
-| `10-open-palm`                     | 3 menu opens | 1                | 1              |
-| `12-swipes`                        | not labeled  | 3 redos          | –              |
-| `16-open-palm-2`                   | 3 menu opens | 3                | 0              |
-| `17-swipes-2`                      | not labeled  | 2 undos, 3 redos | –              |
-| `18-menu-select`                   | 1 menu open  | 1                | 0              |
-| The 11 recordings without gestures | none         | none             | **0**          |
+| Recording                          | Labeled      | Detected | False triggers |
+| ---------------------------------- | ------------ | -------- | -------------- |
+| `11-fist`                          | 4 pauses     | 4        | 0              |
+| `13-frame`                         | 3 refines    | 3        | 0              |
+| `10-open-palm`                     | 3 menu opens | 1        | 1              |
+| `12-swipes`                        | none         | none     | 0              |
+| `16-open-palm-2`                   | 3 menu opens | 3        | 0              |
+| `17-swipes-2`                      | none         | none     | 0              |
+| `18-menu-select`                   | 1 menu open  | 1        | 0              |
+| The 11 recordings without gestures | none         | none     | **0**          |
 
 - **`10` falls short by design.** The palm never closes between raises, and a held pose fires once until it ends. **`16` shows re-arming works:** with the hand lowered or out of view between holds, each hold opens the menu.
-- **`12` and `17` can't be scored**, because it isn't known which of their moves were swipes and which were returns. `17` was recorded to fix that, but the hand also winds up the other way before some swipes, and the return rule counts a wind-up as a swipe ([ADR 0006](adr/0006-tool-gestures.md)).
+- **`12` and `17` can't be scored**, because it isn't known which of their moves were swipes and which were returns. `17` was recorded to fix that, but the hand also winds up the other way before some swipes, and the return rule counts a wind-up as a swipe ([ADR 0006](adr/0006-tool-gestures.md)). **Swipes were then dropped** ([ADR 0017](adr/0017-no-swipe-gestures.md)): with them, `12` fired 3 redos and `17` 2 undos and 3 redos; now both check that two fingers moving sideways fires nothing.
 - **`18` covers choosing from the menu with a real hand:** the menu opens, Size is highlighted, and the pinch opens its submenu. Neither of its pinches draws.
 - **Nothing fires on any drawing recording**, including two hands drawing at once (`06`) and a hand leaving the frame (`05`).
 

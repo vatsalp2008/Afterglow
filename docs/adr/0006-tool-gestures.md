@@ -1,6 +1,6 @@
 # 0006: Tool gestures: hand poses, one state machine, cooldowns
 
-- Status: accepted
+- Status: accepted; the swipes (decision 4) are superseded by [ADR 0017](0017-no-swipe-gestures.md)
 - Date: 2026-09-28
 
 ## Context
@@ -64,7 +64,7 @@ From `pnpm --filter @afterglow/fixtures eval`. Gesture windows are labeled in [`
   - **What the hand did:** after the first left swipe and its return, it moved further right (4.0–4.5 s) to get room, then swiped left (4.9 s).
   - **What the pipeline did:** the wind-up started 1.6 s after the last swipe, so it isn't a return, and it fired as a redo. The real swipe then started within 1 s of the wind-up, so it was taken as the return and ignored. One wind-up turns a swipe into its opposite.
   - **The result:** 2 undos and 3 redos, against the 3 undos and 3 redos asked for. All the moves are similarly fast, as in `12`.
-  - **Open question for the owner:** keep the rule and its cost, or change the gesture. For example, swiping left only (undo), with redo from the menu, would make every rightward move harmless.
+  - **The owner dropped swipes** ([ADR 0017](0017-no-swipe-gestures.md)). Undo and redo are in the menu and on the keyboard.
 - All the thresholds come from one person's hands.
 
 ## Alternatives considered
