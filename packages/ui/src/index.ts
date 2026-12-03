@@ -1,3 +1,4 @@
+import './fonts.css';
 import './tokens.css';
 
 export { Button, type ButtonProps } from './Button';
