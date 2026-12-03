@@ -62,7 +62,8 @@ jobs:
       - run: pnpm --filter @afterglow/web build
       - name: Install Firefox and Edge
         run: pnpm --filter @afterglow/web exec playwright install --with-deps firefox msedge
-      - run: pnpm --filter @afterglow/web test:browsers
+      # Firefox needs an X display for WebGL on a machine without a GPU (playwright.config.ts).
+      - run: xvfb-run --auto-servernum pnpm --filter @afterglow/web test:browsers
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
