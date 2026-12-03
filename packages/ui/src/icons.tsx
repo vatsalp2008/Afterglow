@@ -197,3 +197,20 @@ export const RefineIcon = () => (
     <path d="M6 4.5l.45 1.05 1.05.45-1.05.45L6 7.5l-.45-1.05L4.5 6l1.05-.45z" />
   </Icon>
 );
+
+/** Two people painting together: a room. */
+export const RoomIcon = () => (
+  <Icon>
+    <circle cx="7" cy="7.5" r="2.5" />
+    <circle cx="13.5" cy="8.5" r="2" />
+    <path d="M2.5 16c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4" />
+    <path d="M12 12.4c.5-.3 1-.4 1.5-.4 1.7 0 3.1 1.1 3.6 3.2" />
+  </Icon>
+);
+
+export const LinkIcon = () => (
+  <Icon>
+    <path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9" />
+    <path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9" />
+  </Icon>
+);
