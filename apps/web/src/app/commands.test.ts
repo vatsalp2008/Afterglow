@@ -1,4 +1,4 @@
-import { levelLayout } from '@afterglow/core';
+import { levelLayout, REPLAY_MENU, type MenuItem } from '@afterglow/core';
 import { describe, expect, it } from 'vitest';
 import { command, isEnabled, menuEntry, menuTree } from './commands';
 import { useStudioStore, type StudioState } from './store';
@@ -28,6 +28,24 @@ describe('menuTree', () => {
     const drawn = menuTree(state({ canUndo: true, strokeCount: 2 }));
     expect(drawn.find((i) => i.id === 'undo')?.disabled).toBe(false);
     expect(drawn.find((i) => i.id === 'menu:clear')?.disabled).toBe(false);
+  });
+
+  it('has the shape recorded sessions replay against', () => {
+    // Replays (packages/core eval) run the menu with generic ids; only the structure must match.
+    interface Shape {
+      slot?: number;
+      slots?: number;
+      keepOpen?: boolean;
+      children?: Shape[];
+    }
+    const shape = (items: readonly MenuItem[]): Shape[] =>
+      items.map((i) => ({
+        ...(i.slot !== undefined && { slot: i.slot }),
+        ...(i.slots !== undefined && { slots: i.slots }),
+        ...(i.keepOpen && { keepOpen: true }),
+        ...(i.children && { children: shape(i.children) }),
+      }));
+    expect(shape(menuTree(state({ inputMode: 'camera' })))).toEqual(shape(REPLAY_MENU));
   });
 
   it('confirms a clear with Keep where Clear was and Clear everything opposite', () => {

@@ -20,11 +20,35 @@ export interface PipelineConfig {
   menu: MenuConfig;
 }
 
+const leaves = (prefix: string, count: number): MenuItem[] =>
+  Array.from({ length: count }, (_, i) => ({ id: `${prefix}${String(i)}` }));
+
 /**
- * The menu layout replays use: eight items in the studio's positions, with no submenus.
- * Replays check where the menu opens and what it points at, not what the items do.
+ * The menu replays use: the studio's ring with a camera running (menuTree in
+ * apps/web/src/app/commands.tsx), its submenus and wedges included, with generic ids.
+ * Replays check where the menu opens, what it points at, and where a choice leads; a
+ * test in the web app keeps the two shapes the same.
  */
-export const REPLAY_MENU: MenuItem[] = Array.from({ length: 8 }, (_, i) => ({ id: `wedge${String(i)}` }));
+export const REPLAY_MENU: MenuItem[] = [
+  { id: 'brush', children: leaves('brush', 4) },
+  { id: 'color', children: leaves('color', 5) },
+  { id: 'size', children: leaves('size', 3) },
+  { id: 'eraser' },
+  { id: 'undo', keepOpen: true },
+  { id: 'redo', keepOpen: true },
+  {
+    id: 'clear',
+    slots: 8,
+    children: [
+      { id: 'clear:keep', slot: 6 },
+      { id: 'clear:all', slot: 2 },
+    ],
+  },
+  {
+    id: 'more',
+    children: [...leaves('more', 5), { id: 'save', children: leaves('save', 4) }, { id: 'help' }],
+  },
+];
 
 export const DEFAULT_PIPELINE: PipelineConfig = {
   identity: DEFAULT_IDENTITY,
