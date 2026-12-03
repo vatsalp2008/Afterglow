@@ -3,7 +3,8 @@
 // - every room saved to SQLite (debounced) and loaded again when someone returns;
 // - rooms nobody has changed for `roomTtlMs` deleted by an hourly sweep;
 // - live strokes (small stateless messages) relayed to everyone else in the room, never stored;
-// - browsers from other sites refused, when `allowedOrigins` is set;
+// - browsers from other sites refused, when `allowedOrigins` is set (browsers always send an
+//   Origin; clients that aren't browsers send none, and could claim any, so they pass);
 // - GET /health for the host's health checks.
 
 import { Server, type Hocuspocus } from '@hocuspocus/server';
@@ -110,7 +111,7 @@ export function createRealtimeServer(overrides: Partial<RealtimeOptions> = {}): 
 
     onUpgrade({ request, socket }) {
       const origin = request.headers.origin;
-      if (allowed.size === 0 || (origin !== undefined && allowed.has(origin))) return Promise.resolve();
+      if (allowed.size === 0 || origin === undefined || allowed.has(origin)) return Promise.resolve();
       (socket as { end: (data: string) => void }).end('HTTP/1.1 403 Forbidden\r\n\r\n');
       options.log({ event: 'refused', reason: 'origin', origin });
       // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- as in onRequest

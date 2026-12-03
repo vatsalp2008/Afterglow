@@ -17,13 +17,13 @@ Node runs the TypeScript sources directly (type stripping, Node 22.18+), so ther
 pnpm --filter @afterglow/realtime dev
 ```
 
-| Variable          | Default             | Meaning                                                                           |
-| ----------------- | ------------------- | --------------------------------------------------------------------------------- |
-| `PORT`            | `1234`              | Port for WebSockets and `/health`                                                 |
-| `DATABASE_PATH`   | `data/rooms.sqlite` | The SQLite file; its folder is created. Put it on a persistent disk in production |
-| `ROOM_TTL_DAYS`   | `30`                | Days without changes before a room is deleted                                     |
-| `MAX_PEOPLE`      | `8`                 | People allowed in one room at once                                                |
-| `ALLOWED_ORIGINS` | (any)               | Comma-separated browser origins allowed to connect, e.g. the studio's URL         |
+| Variable          | Default             | Meaning                                                                                                                                    |
+| ----------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`            | `1234`              | Port for WebSockets and `/health`                                                                                                          |
+| `DATABASE_PATH`   | `data/rooms.sqlite` | The SQLite file; its folder is created. Put it on a persistent disk in production                                                          |
+| `ROOM_TTL_DAYS`   | `30`                | Days without changes before a room is deleted                                                                                              |
+| `MAX_PEOPLE`      | `8`                 | People allowed in one room at once                                                                                                         |
+| `ALLOWED_ORIGINS` | (any)               | Comma-separated browser origins allowed to connect, e.g. the studio's URL. Clients that aren't browsers send no origin and aren't affected |
 
 ## Tests
 

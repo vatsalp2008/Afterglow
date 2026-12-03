@@ -173,15 +173,15 @@ describe('realtime server', () => {
     expect(realtime.rooms.load(ROOM)).not.toBeNull();
   });
 
-  it('refuses browsers from other sites when origins are set', async () => {
+  it('refuses browsers from other sites when origins are set, but not other clients', async () => {
     const { http } = await start({ allowedOrigins: ['https://afterglow.example'] });
-    const status = (origin: string) =>
+    const status = (origin?: string) =>
       new Promise<number | string>((resolve) => {
         const req = request(`${http}/`, {
           headers: {
             connection: 'Upgrade',
             upgrade: 'websocket',
-            origin,
+            ...(origin === undefined ? {} : { origin }),
             'sec-websocket-version': '13',
             'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
           },
@@ -192,6 +192,8 @@ describe('realtime server', () => {
       });
     expect(await status('https://evil.example')).toBe(403);
     expect(await status('https://afterglow.example')).toBe('upgraded');
+    // Not a browser (a script, a test): no Origin to check.
+    expect(await status()).toBe('upgraded');
   });
 
   it('merges edits made while disconnected when the connection comes back', async () => {
