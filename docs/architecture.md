@@ -1,20 +1,20 @@
 # Architecture
 
-Afterglow turns webcam hand tracking into glowing light strokes in real time, entirely in the browser. This document describes the system as built, and marks the parts that later phases add.
+Afterglow turns webcam hand tracking into glowing light strokes in real time, in the browser. Only Refine calls a server, and it sends a picture of the strokes, never the camera. This document describes the system as built, and marks the parts that later phases add.
 
 ## Packages
 
-| Package             | Responsibility                                                                                                                                                                                  | Depends on                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `packages/core`     | Pure logic: coordinate spaces, hand identity, filters, the pinch and tool gesture state machines, stroke building, undo/redo history, the timelapse timeline, drawing files, fixture evaluation | nothing                    |
-| `packages/tracking` | Camera access and the MediaPipe Tasks `HandLandmarker` adapter                                                                                                                                  | core                       |
-| `packages/render`   | Three.js light renderer: ribbons, sparks, bloom, darkroom composite; stroke outlines and SVG export                                                                                             | core                       |
-| `packages/ui`       | Design tokens, icons, and base React primitives                                                                                                                                                 | nothing                    |
-| `packages/collab`   | Yjs document schema and binding (Phase 6)                                                                                                                                                       | core                       |
-| `apps/web`          | The studio: wires the pipeline together and renders the controls                                                                                                                                | core, tracking, render, ui |
-| `apps/api`          | Edge API; `/refine` arrives in Phase 5                                                                                                                                                          | nothing                    |
-| `apps/realtime`     | Rooms server; the Yjs websocket arrives in Phase 6                                                                                                                                              | nothing                    |
-| `ml/`               | Python training pipeline for the doodle classifier (a separate uv project)                                                                                                                      | nothing                    |
+| Package             | Responsibility                                                                                                                                                                                                                                                   | Depends on                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `packages/core`     | Pure logic: coordinate spaces, hand identity, filters, the pinch and tool gesture state machines, stroke building, undo/redo history, the timelapse timeline, drawing files, shape snapping, the doodle rasterizer, Refine's SVG path reader, fixture evaluation | nothing                    |
+| `packages/tracking` | Camera access and the MediaPipe Tasks `HandLandmarker` adapter                                                                                                                                                                                                   | core                       |
+| `packages/render`   | Three.js light renderer: ribbons, sparks, bloom, darkroom composite; stroke outlines and SVG export                                                                                                                                                              | core                       |
+| `packages/ui`       | Design tokens, icons, and base React primitives                                                                                                                                                                                                                  | nothing                    |
+| `packages/collab`   | Yjs document schema and binding (Phase 6)                                                                                                                                                                                                                        | core                       |
+| `apps/web`          | The studio: wires the pipeline together and renders the controls                                                                                                                                                                                                 | core, tracking, render, ui |
+| `apps/api`          | Edge API: `/refine` ([ADR 0016](adr/0016-refine.md))                                                                                                                                                                                                             | core                       |
+| `apps/realtime`     | Rooms server; the Yjs websocket arrives in Phase 6                                                                                                                                                                                                               | nothing                    |
+| `ml/`               | Python training pipeline for the doodle classifier, a separate uv project ([ADR 0015](adr/0015-doodle-model.md))                                                                                                                                                 | nothing                    |
 
 ```mermaid
 flowchart TD
@@ -25,6 +25,7 @@ flowchart TD
   tracking --> core
   render --> core
   collab[packages/collab] --> core
+  api[apps/api] --> core
 ```
 
 Internal packages export their TypeScript source and are compiled by the consumer (Vite or Vitest). See [ADR 0001](adr/0001-monorepo-and-pure-core.md).
@@ -49,12 +50,13 @@ flowchart LR
   GST -->|InputEvent| ENG[StrokeBuilder<br/>Catmull-Rom]
   TOOL -->|undo, redo, pause| STORE
   ENG --> STORE[(History<br/>undo and redo)]
+  STORE -->|finished stroke| SNAP[Shape snapping<br/>$1, then fits] -->|clean shape| STORE
   STORE --> REN[LightRenderer<br/>ribbons, sparks, bloom]
   CAM --> REN
   STORE --> TL[Timeline<br/>timelapse replay] --> REN
   STORE -.->|Phase 6| COLLAB[Yjs document]
-  STORE -.->|Phase 5: strokes-only PNG| API[/refine/]
-  STORE -.->|Phase 5: 28x28 raster| ONNX[Doodle classifier]
+  STORE -->|settled group, 28x28| ONNX[Doodle classifier<br/>onnxruntime-web, int8] -->|guess names the drawing| STORE
+  STORE -->|strokes-only PNG| API[/refine<br/>Gemini/] -->|checked SVG paths| STORE
 ```
 
 - **Frames are driven by `requestVideoFrameCallback`**, so each camera frame is processed exactly once. Rendering runs separately on `requestAnimationFrame` and draws the latest state.
@@ -90,6 +92,17 @@ MediaPipe's landmark `z` is depth relative to the wrist, not distance from the c
 
 Bloom only ever sees light, so bright objects in the room never glow.
 
+## Recognition and Refine
+
+- **Shape snapping** (`packages/core/src/stroke/snap`, [ADR 0014](adr/0014-shape-snapping.md)) runs when a stroke ends. The $1 recognizer proposes a shape, a geometric fit confirms it, and the clean shape replaces the stroke as its own undo step.
+- **Doodle guesses** ([ADR 0015](adr/0015-doodle-model.md)) start once the latest group of strokes has settled.
+  - **Rasterizing:** core turns the group into the same 28x28 image the training pipeline makes. Both sides are tested against shared parity cases.
+  - **The model** is the int8 model from `ml/`, run by onnxruntime-web in WebAssembly. Both are loaded the first time a guess is needed.
+- **Refine** ([ADR 0016](adr/0016-refine.md)) sends a strokes-only PNG to `apps/api`.
+  - **The API** calls Gemini and checks every answer: the schema with Zod, and every path with core's SVG path reader. It rate-limits each client and retries once.
+  - **In the studio,** the clean paths come back as strokes that draw themselves in, as one undo step.
+- **Labeled recordings** (`?record=shapes`, `?record=doodles`) save strokes drawn to a prompt, never snapped. They measure snapping and the doodle model on air-drawn strokes, as `fixtures/shapes` and `fixtures/doodles`.
+
 ## Saving and opening
 
 - **The PNG** is the renderer's own frame, rendered with fade off and the video hidden: a long exposure, light only.
@@ -107,6 +120,8 @@ Bloom only ever sees light, so bright objects in the room never glow.
   - every export, and opening drawing files;
   - recorded hand sessions (strokes, gestures, the gesture menu);
   - the real MediaPipe model on Chrome's fake camera, including the camera stopping and the tracking watchdog;
-  - the camera permission messages.
-- **Python (`ml/`):** ruff, strict mypy, and pytest.
+  - the camera permission messages;
+  - shape snapping, the doodle model, and Refine (against a stand-in API).
+- **Python (`ml/`):** ruff, strict mypy, and pytest. The doodle rasterizer is checked against the same parity cases in Python and TypeScript.
+- **API tests** use a stand-in model, so no test calls Gemini.
 - **CI** runs all of it on every push and pull request.
