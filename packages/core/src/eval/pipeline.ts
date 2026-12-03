@@ -78,9 +78,19 @@ export interface Replay {
   menu: Array<MenuEvent & { t: number }>;
   frames: ReplayFrame[];
   durationMs: number;
+  /** With a clock: how long the pipeline took on each frame, in the clock's units (ms). */
+  frameMs?: number[];
 }
 
-export function replaySession(rec: SessionRecording, config: PipelineConfig = DEFAULT_PIPELINE): Replay {
+/**
+ * Runs a recording through the pipeline. Pass `clock` (say, `performance.now`) to time
+ * each frame's work, for benchmarks; core never reads a clock itself.
+ */
+export function replaySession(
+  rec: SessionRecording,
+  config: PipelineConfig = DEFAULT_PIPELINE,
+  clock?: () => number,
+): Replay {
   const aspect = rec.meta.videoWidth / rec.meta.videoHeight;
   const identity = config.identity ? new HandIdentity(config.identity) : null;
   const filter = new LandmarkFilter(config.filter);
@@ -92,7 +102,9 @@ export function replaySession(rec: SessionRecording, config: PipelineConfig = DE
   const events: InputEvent[] = [];
   const menuLog: Replay['menu'] = [];
   const frames: ReplayFrame[] = [];
+  const frameMs: number[] = [];
   for (const frame of rec.frames) {
+    const started = clock?.();
     const t = frame.captureTime;
     const filtered = filter.apply(identity ? identity.assign(frame, aspect) : frame);
     const pen = pinch.update(filtered, aspect);
@@ -107,6 +119,7 @@ export function replaySession(rec: SessionRecording, config: PipelineConfig = DE
     if (menuEvents.some((e) => e.type === 'open')) events.push(...pinch.reset(t));
     if (!wasOpen) events.push(...gestures);
     if (menuEvents.some((e) => e.type === 'close')) tools.latch(filtered, aspect);
+    if (started !== undefined && clock) frameMs.push(clock() - started);
     frames.push({
       t: frame.captureTime,
       drawing: [...status.values()].some((s) => s.state === 'drawing'),
@@ -120,7 +133,9 @@ export function replaySession(rec: SessionRecording, config: PipelineConfig = DE
   const durationMs = rec.frames[rec.frames.length - 1]?.captureTime ?? 0;
   // Playback ending closes open strokes, as the studio does.
   events.push(...pinch.reset(durationMs));
-  return { events, menu: menuLog, frames, durationMs };
+  const replay: Replay = { events, menu: menuLog, frames, durationMs };
+  if (clock) replay.frameMs = frameMs;
+  return replay;
 }
 
 /** The first hand's pen position per frame, in pixels of the recorded video. */
