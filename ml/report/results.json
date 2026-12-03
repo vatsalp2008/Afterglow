@@ -49,6 +49,12 @@
       },
       "count": 80000
     },
+    "test_shown": {
+      "threshold": 0.55,
+      "shown_right": 0.9076,
+      "shown_wrong": 0.022375,
+      "mean_true_probability": 0.8770620822906494
+    },
     "top_confusions": [
       {
         "drawn": "banana",
@@ -112,10 +118,72 @@
       }
     ],
     "latency_ms_cpu": {
-      "p50": 0.038582831621170044,
-      "p95": 0.04481065552681683
+      "p50": 0.040312064811587334,
+      "p95": 0.08030204335227592
     },
-    "air": null,
+    "air": {
+      "top1": 0.9444444444444444,
+      "top3": 1.0,
+      "per_class": {
+        "apple": 1.0,
+        "cat": 1.0,
+        "cloud": 1.0,
+        "fish": 1.0,
+        "flower": 1.0,
+        "house": 1.0,
+        "moon": 0.6666666666666666,
+        "smiley face": 1.0,
+        "star": 1.0,
+        "sun": 1.0,
+        "tree": 0.6666666666666666,
+        "umbrella": 1.0
+      },
+      "count": 36,
+      "shown": {
+        "threshold": 0.55,
+        "shown_right": 0.9444444444444444,
+        "shown_wrong": 0.0,
+        "mean_true_probability": 0.883317232131958
+      },
+      "people": [
+        "p1"
+      ],
+      "test_same_classes": {
+        "top1": 0.9462916666666666,
+        "top3": 0.9868333333333333,
+        "per_class": {
+          "apple": 0.977,
+          "cat": 0.9445,
+          "cloud": 0.941,
+          "fish": 0.955,
+          "flower": 0.9405,
+          "house": 0.9815,
+          "moon": 0.847,
+          "smiley face": 0.9575,
+          "star": 0.97,
+          "sun": 0.9415,
+          "tree": 0.941,
+          "umbrella": 0.959
+        },
+        "count": 24000
+      },
+      "test_same_classes_shown": {
+        "threshold": 0.55,
+        "shown_right": 0.90625,
+        "shown_wrong": 0.0225,
+        "mean_true_probability": 0.873568058013916
+      },
+      "guesses": [
+        {
+          "drawn": "moon",
+          "guessed": "banana"
+        },
+        {
+          "drawn": "tree",
+          "guessed": "cloud"
+        }
+      ]
+    },
     "train": {
       "config": {
         "epochs": 12,
@@ -255,6 +323,12 @@
       },
       "count": 80000
     },
+    "test_shown": {
+      "threshold": 0.55,
+      "shown_right": 0.9215125,
+      "shown_wrong": 0.01755,
+      "mean_true_probability": 0.8860977292060852
+    },
     "top_confusions": [
       {
         "drawn": "banana",
@@ -318,10 +392,72 @@
       }
     ],
     "latency_ms_cpu": {
-      "p50": 0.03795791417360306,
-      "p95": 0.03962725168094039
+      "p50": 0.03929203376173973,
+      "p95": 0.04941034130752061
     },
-    "air": null,
+    "air": {
+      "top1": 0.9444444444444444,
+      "top3": 1.0,
+      "per_class": {
+        "apple": 1.0,
+        "cat": 1.0,
+        "cloud": 1.0,
+        "fish": 1.0,
+        "flower": 1.0,
+        "house": 1.0,
+        "moon": 0.6666666666666666,
+        "smiley face": 1.0,
+        "star": 1.0,
+        "sun": 1.0,
+        "tree": 0.6666666666666666,
+        "umbrella": 1.0
+      },
+      "count": 36,
+      "shown": {
+        "threshold": 0.55,
+        "shown_right": 0.8333333333333334,
+        "shown_wrong": 0.05555555555555555,
+        "mean_true_probability": 0.8326246738433838
+      },
+      "people": [
+        "p1"
+      ],
+      "test_same_classes": {
+        "top1": 0.955125,
+        "top3": 0.9895,
+        "per_class": {
+          "apple": 0.9795,
+          "cat": 0.964,
+          "cloud": 0.9595,
+          "fish": 0.9645,
+          "flower": 0.954,
+          "house": 0.984,
+          "moon": 0.862,
+          "smiley face": 0.9615,
+          "star": 0.976,
+          "sun": 0.9485,
+          "tree": 0.9495,
+          "umbrella": 0.9585
+        },
+        "count": 24000
+      },
+      "test_same_classes_shown": {
+        "threshold": 0.55,
+        "shown_right": 0.9179166666666667,
+        "shown_wrong": 0.019083333333333334,
+        "mean_true_probability": 0.8812255859375
+      },
+      "guesses": [
+        {
+          "drawn": "moon",
+          "guessed": "banana"
+        },
+        {
+          "drawn": "tree",
+          "guessed": "cloud"
+        }
+      ]
+    },
     "train": {
       "config": {
         "epochs": 12,
