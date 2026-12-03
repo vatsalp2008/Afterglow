@@ -1,0 +1,414 @@
+{
+  "augmented": {
+    "model": "model.int8.onnx",
+    "bytes": 219224,
+    "test": {
+      "top1": 0.9456,
+      "top3": 0.986725,
+      "per_class": {
+        "apple": 0.977,
+        "banana": 0.875,
+        "bicycle": 0.9865,
+        "bird": 0.84,
+        "butterfly": 0.966,
+        "cactus": 0.9485,
+        "car": 0.977,
+        "cat": 0.9445,
+        "cloud": 0.941,
+        "crown": 0.975,
+        "cup": 0.9405,
+        "diamond": 0.961,
+        "door": 0.9785,
+        "envelope": 0.9865,
+        "eye": 0.9485,
+        "fish": 0.955,
+        "flower": 0.9405,
+        "guitar": 0.9475,
+        "hand": 0.95,
+        "hat": 0.947,
+        "house": 0.9815,
+        "key": 0.932,
+        "ladder": 0.9855,
+        "light bulb": 0.906,
+        "lightning": 0.9405,
+        "moon": 0.847,
+        "mountain": 0.948,
+        "mushroom": 0.9315,
+        "pizza": 0.944,
+        "rainbow": 0.9765,
+        "smiley face": 0.9575,
+        "snail": 0.9575,
+        "snake": 0.908,
+        "snowman": 0.964,
+        "spider": 0.903,
+        "star": 0.97,
+        "sun": 0.9415,
+        "sword": 0.9445,
+        "tree": 0.941,
+        "umbrella": 0.959
+      },
+      "count": 80000
+    },
+    "top_confusions": [
+      {
+        "drawn": "banana",
+        "guessed": "moon",
+        "share": 0.0955
+      },
+      {
+        "drawn": "spider",
+        "guessed": "sun",
+        "share": 0.061
+      },
+      {
+        "drawn": "moon",
+        "guessed": "banana",
+        "share": 0.057
+      },
+      {
+        "drawn": "moon",
+        "guessed": "pizza",
+        "share": 0.0325
+      },
+      {
+        "drawn": "sun",
+        "guessed": "spider",
+        "share": 0.032
+      },
+      {
+        "drawn": "light bulb",
+        "guessed": "mushroom",
+        "share": 0.0315
+      },
+      {
+        "drawn": "guitar",
+        "guessed": "key",
+        "share": 0.0265
+      },
+      {
+        "drawn": "mushroom",
+        "guessed": "umbrella",
+        "share": 0.0245
+      },
+      {
+        "drawn": "moon",
+        "guessed": "smiley face",
+        "share": 0.021
+      },
+      {
+        "drawn": "light bulb",
+        "guessed": "sun",
+        "share": 0.02
+      },
+      {
+        "drawn": "umbrella",
+        "guessed": "mushroom",
+        "share": 0.02
+      },
+      {
+        "drawn": "smiley face",
+        "guessed": "moon",
+        "share": 0.02
+      }
+    ],
+    "latency_ms_cpu": {
+      "p50": 0.038582831621170044,
+      "p95": 0.04481065552681683
+    },
+    "air": null,
+    "train": {
+      "config": {
+        "epochs": 12,
+        "batch": 512,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "label_smoothing": 0.05,
+        "augment": true,
+        "seed": 7
+      },
+      "parameters": 190280,
+      "device": "mps",
+      "best_val": 0.9463,
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 1.80757109375,
+          "val": 0.867625,
+          "seconds": 38.126045000040904
+        },
+        {
+          "epoch": 2,
+          "loss": 1.09183466796875,
+          "val": 0.9094875,
+          "seconds": 77.73921129200608
+        },
+        {
+          "epoch": 3,
+          "loss": 0.97691533203125,
+          "val": 0.9196875,
+          "seconds": 114.81745304190554
+        },
+        {
+          "epoch": 4,
+          "loss": 0.931318359375,
+          "val": 0.92745,
+          "seconds": 153.01716624991968
+        },
+        {
+          "epoch": 5,
+          "loss": 0.90123125,
+          "val": 0.93025,
+          "seconds": 189.8764486669097
+        },
+        {
+          "epoch": 6,
+          "loss": 0.87549677734375,
+          "val": 0.9363875,
+          "seconds": 227.53314420790412
+        },
+        {
+          "epoch": 7,
+          "loss": 0.8559982421875,
+          "val": 0.9367125,
+          "seconds": 264.8951484169811
+        },
+        {
+          "epoch": 8,
+          "loss": 0.835976171875,
+          "val": 0.93955,
+          "seconds": 302.2860594999511
+        },
+        {
+          "epoch": 9,
+          "loss": 0.81877578125,
+          "val": 0.9439625,
+          "seconds": 339.8863828750327
+        },
+        {
+          "epoch": 10,
+          "loss": 0.80577705078125,
+          "val": 0.9444375,
+          "seconds": 376.6447709579952
+        },
+        {
+          "epoch": 11,
+          "loss": 0.794606787109375,
+          "val": 0.9463,
+          "seconds": 413.2654075419996
+        },
+        {
+          "epoch": 12,
+          "loss": 0.79212099609375,
+          "val": 0.9462875,
+          "seconds": 451.12119562504813
+        }
+      ]
+    }
+  },
+  "plain": {
+    "model": "model.int8.onnx",
+    "bytes": 219224,
+    "test": {
+      "top1": 0.956875,
+      "top3": 0.9897375,
+      "per_class": {
+        "apple": 0.9795,
+        "banana": 0.91,
+        "bicycle": 0.9905,
+        "bird": 0.886,
+        "butterfly": 0.97,
+        "cactus": 0.9485,
+        "car": 0.9845,
+        "cat": 0.964,
+        "cloud": 0.9595,
+        "crown": 0.9735,
+        "cup": 0.953,
+        "diamond": 0.97,
+        "door": 0.978,
+        "envelope": 0.983,
+        "eye": 0.964,
+        "fish": 0.9645,
+        "flower": 0.954,
+        "guitar": 0.976,
+        "hand": 0.9695,
+        "hat": 0.949,
+        "house": 0.984,
+        "key": 0.9355,
+        "ladder": 0.986,
+        "light bulb": 0.939,
+        "lightning": 0.953,
+        "moon": 0.862,
+        "mountain": 0.958,
+        "mushroom": 0.931,
+        "pizza": 0.96,
+        "rainbow": 0.9835,
+        "smiley face": 0.9615,
+        "snail": 0.962,
+        "snake": 0.936,
+        "snowman": 0.9735,
+        "spider": 0.931,
+        "star": 0.976,
+        "sun": 0.9485,
+        "sword": 0.9595,
+        "tree": 0.9495,
+        "umbrella": 0.9585
+      },
+      "count": 80000
+    },
+    "top_confusions": [
+      {
+        "drawn": "banana",
+        "guessed": "moon",
+        "share": 0.0685
+      },
+      {
+        "drawn": "moon",
+        "guessed": "banana",
+        "share": 0.057
+      },
+      {
+        "drawn": "spider",
+        "guessed": "sun",
+        "share": 0.035
+      },
+      {
+        "drawn": "sun",
+        "guessed": "spider",
+        "share": 0.033
+      },
+      {
+        "drawn": "moon",
+        "guessed": "pizza",
+        "share": 0.0255
+      },
+      {
+        "drawn": "mushroom",
+        "guessed": "tree",
+        "share": 0.02
+      },
+      {
+        "drawn": "light bulb",
+        "guessed": "mushroom",
+        "share": 0.02
+      },
+      {
+        "drawn": "key",
+        "guessed": "guitar",
+        "share": 0.019
+      },
+      {
+        "drawn": "mushroom",
+        "guessed": "umbrella",
+        "share": 0.019
+      },
+      {
+        "drawn": "umbrella",
+        "guessed": "mushroom",
+        "share": 0.0185
+      },
+      {
+        "drawn": "smiley face",
+        "guessed": "moon",
+        "share": 0.017
+      },
+      {
+        "drawn": "tree",
+        "guessed": "mushroom",
+        "share": 0.016
+      }
+    ],
+    "latency_ms_cpu": {
+      "p50": 0.03795791417360306,
+      "p95": 0.03962725168094039
+    },
+    "air": null,
+    "train": {
+      "config": {
+        "epochs": 12,
+        "batch": 512,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "label_smoothing": 0.05,
+        "augment": false,
+        "seed": 7
+      },
+      "parameters": 190280,
+      "device": "mps",
+      "best_val": 0.9554625,
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 1.440056640625,
+          "val": 0.8969125,
+          "seconds": 29.38496583304368
+        },
+        {
+          "epoch": 2,
+          "loss": 0.844013671875,
+          "val": 0.92525,
+          "seconds": 59.075057208072394
+        },
+        {
+          "epoch": 3,
+          "loss": 0.7637435546875,
+          "val": 0.9363125,
+          "seconds": 90.38272724999115
+        },
+        {
+          "epoch": 4,
+          "loss": 0.7284603515625,
+          "val": 0.940575,
+          "seconds": 121.34142341697589
+        },
+        {
+          "epoch": 5,
+          "loss": 0.7044361328125,
+          "val": 0.94395,
+          "seconds": 152.0630717498716
+        },
+        {
+          "epoch": 6,
+          "loss": 0.6861345703125,
+          "val": 0.9478875,
+          "seconds": 183.02054754202254
+        },
+        {
+          "epoch": 7,
+          "loss": 0.669934130859375,
+          "val": 0.9504625,
+          "seconds": 215.0799177500885
+        },
+        {
+          "epoch": 8,
+          "loss": 0.655712646484375,
+          "val": 0.951925,
+          "seconds": 246.7915297918953
+        },
+        {
+          "epoch": 9,
+          "loss": 0.641121875,
+          "val": 0.9524875,
+          "seconds": 278.65757524990477
+        },
+        {
+          "epoch": 10,
+          "loss": 0.6295361328125,
+          "val": 0.9544625,
+          "seconds": 308.93183391704224
+        },
+        {
+          "epoch": 11,
+          "loss": 0.62128017578125,
+          "val": 0.9553,
+          "seconds": 340.21856874995865
+        },
+        {
+          "epoch": 12,
+          "loss": 0.61745126953125,
+          "val": 0.9554625,
+          "seconds": 370.7769200420007
+        }
+      ]
+    }
+  }
+}
