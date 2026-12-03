@@ -1,0 +1,65 @@
+{
+  "strokes": [],
+  "gestures": [
+    {
+      "name": "openMenu",
+      "t": 1898
+    },
+    {
+      "name": "openMenu",
+      "t": 7968
+    },
+    {
+      "name": "openMenu",
+      "t": 11567
+    }
+  ],
+  "menu": [
+    {
+      "type": "open",
+      "t": 1898
+    },
+    {
+      "type": "highlight",
+      "target": "center",
+      "t": 1936
+    },
+    {
+      "type": "close",
+      "reason": "center",
+      "t": 6099
+    },
+    {
+      "type": "open",
+      "t": 7968
+    },
+    {
+      "type": "highlight",
+      "target": "center",
+      "t": 8001
+    },
+    {
+      "type": "highlight",
+      "target": 3,
+      "t": 9005
+    },
+    {
+      "type": "close",
+      "reason": "lost",
+      "t": 9704
+    },
+    {
+      "type": "open",
+      "t": 11567
+    },
+    {
+      "type": "highlight",
+      "target": "center",
+      "t": 11600
+    }
+  ],
+  "penState": {
+    "precision": 0.952,
+    "recall": 0.935
+  }
+}

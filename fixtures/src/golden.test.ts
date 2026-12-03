@@ -66,7 +66,15 @@ describe('correct results', () => {
     '05-hand-leaves-frame',
     '14-low-light-2',
   ];
-  const noPinch = ['01-still-hand', '09-relaxed-hand', '10-open-palm', '11-fist', '12-swipes', '13-frame'];
+  const noPinch = [
+    '01-still-hand',
+    '09-relaxed-hand',
+    '10-open-palm',
+    '11-fist',
+    '12-swipes',
+    '13-frame',
+    '17-swipes-2',
+  ];
 
   it.each(clean)('%s produces exactly the labeled strokes', (name) => {
     expect(run(name).score.strokes).toBe(labels[name]?.strokes);
@@ -94,11 +102,14 @@ describe('tool gestures', () => {
     expect(run(name).score.gestures?.detected).toEqual([]);
   });
 
-  it.each(['11-fist', '13-frame'])('%s detects exactly its labeled gestures', (name) => {
-    const g = run(name).score.gestures!;
-    expect(g.matched).toBe(g.expected);
-    expect(g.falseTriggers).toEqual([]);
-  });
+  it.each(['11-fist', '13-frame', '16-open-palm-2', '18-menu-select'])(
+    '%s detects exactly its labeled gestures',
+    (name) => {
+      const g = run(name).score.gestures!;
+      expect(g.matched).toBe(g.expected);
+      expect(g.falseTriggers).toEqual([]);
+    },
+  );
 
   it('10-open-palm opens the menu on the first raise, and only opens the menu', () => {
     const { detected } = run('10-open-palm').score.gestures!;
@@ -108,7 +119,9 @@ describe('tool gestures', () => {
     expect(new Set(detected.map((d) => d.name))).toEqual(new Set(['openMenu']));
   });
 
-  it.each(fixtureNames().filter((n) => n !== '10-open-palm'))('%s never opens the gesture menu', (name) => {
+  const menuFixtures = ['10-open-palm', '16-open-palm-2', '18-menu-select'];
+
+  it.each(fixtureNames().filter((n) => !menuFixtures.includes(n)))('%s never opens the gesture menu', (name) => {
     expect(run(name).replay.menu).toEqual([]);
   });
 
@@ -121,8 +134,23 @@ describe('tool gestures', () => {
     expect(menu.some((e) => e.type === 'choose')).toBe(false);
   });
 
-  it('12-swipes only undoes and redoes', () => {
-    const detected = detectedGestures(run('12-swipes').replay);
+  it('16-open-palm-2 opens the menu on each of its three holds, and draws nothing', () => {
+    const { replay, score } = run('16-open-palm-2');
+    expect(replay.menu.filter((e) => e.type === 'open')).toHaveLength(3);
+    expect(score.strokes).toBe(0);
+  });
+
+  it('18-menu-select chooses Size into its submenu, and draws nothing', () => {
+    const { replay, score } = run('18-menu-select');
+    const size = replay.menu.findIndex((e) => e.type === 'highlight' && e.target === 2);
+    const level = replay.menu.findIndex((e) => e.type === 'level');
+    expect(size).toBeGreaterThanOrEqual(0);
+    expect(level).toBeGreaterThan(size);
+    expect(score.strokes).toBe(0);
+  });
+
+  it.each(['12-swipes', '17-swipes-2'])('%s only undoes and redoes', (name) => {
+    const detected = detectedGestures(run(name).replay);
     expect(detected.length).toBeGreaterThan(0);
     expect(detected.every((d) => d.name === 'undo' || d.name === 'redo')).toBe(true);
   });

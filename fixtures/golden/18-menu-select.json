@@ -1,0 +1,48 @@
+{
+  "strokes": [],
+  "gestures": [
+    {
+      "name": "openMenu",
+      "t": 2066
+    }
+  ],
+  "menu": [
+    {
+      "type": "open",
+      "t": 2066
+    },
+    {
+      "type": "highlight",
+      "target": "center",
+      "t": 2132
+    },
+    {
+      "type": "highlight",
+      "target": 2,
+      "t": 3265
+    },
+    {
+      "type": "level",
+      "path": [
+        "size"
+      ],
+      "t": 5400
+    },
+    {
+      "type": "highlight",
+      "target": 1,
+      "t": 6469
+    },
+    {
+      "type": "choose",
+      "id": "size1",
+      "t": 11004
+    },
+    {
+      "type": "close",
+      "reason": "chosen",
+      "t": 11004
+    }
+  ],
+  "penState": null
+}

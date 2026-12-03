@@ -141,5 +141,41 @@
     "pinched": [[1079, 11983]],
     "source": "Held from the first moment the raw pinch measure (both segments, weight 1.6) stays below 0.3 for 150 ms, to the end, following the scenario instruction to keep pinching through the rotation.",
     "gestures": []
+  },
+  "16-open-palm-2": {
+    "strokes": 0,
+    "pinched": [[6004, 7436]],
+    "source": "An open palm held up 3 times, the hand lowered or out of view in between. Gestures: the palm is held open at about 1.5-5.8 s, 7.5-9.0 s, and 11.1-12.0 s (the recording ends mid-hold). Between the first two holds the hand stays in view and pinches firmly (about 6.0-7.4 s, where the pinch measure is below 0.3 and down to 0.07). The menu is open then, so the pinch closes it from its center and draws nothing: a pinch the menu takes never draws. Between the second and third holds the hand leaves the view (9.2-10.7 s).",
+    "gestures": [
+      {
+        "name": "openMenu",
+        "at": [1465, 5801]
+      },
+      {
+        "name": "openMenu",
+        "at": [7503, 8969]
+      },
+      {
+        "name": "openMenu",
+        "at": [11138, 11966]
+      }
+    ]
+  },
+  "17-swipes-2": {
+    "strokes": 0,
+    "pinched": [],
+    "source": "Two-finger swipes, asked for as 3 left then 3 right, each followed by bringing the hand back. Never pinched: the pen should stay up for the whole recording. Gestures not labeled: the hand moves left (about 1.9-2.4 s), right (2.9-3.3 s), right (4.0-4.5 s), left (4.9-5.4 s), right (8.0-8.5 s), left (9.0-9.5 s), right (10.1-10.6 s), left (11.5-12.0 s), right (12.5-13.1 s), and left (14.7-15.5 s), all at similar speeds. The hand also winds up the other way before some swipes, so which moves were swipes isn't known.",
+    "gestures": null
+  },
+  "18-menu-select": {
+    "strokes": 0,
+    "pinched": null,
+    "source": "The gesture menu: an open palm held until the menu opens (about 1.5-3.8 s), the palm moved right to Size and pinched (about 5.4 s), then a second pinch (about 11.0 s), meant to go back from the middle. Pinches choose menu items and must never draw, so pinches aren't labeled per frame. The second pinch lands a little off the ring's center, so which item it reaches isn't labeled; the golden snapshot records it. No closing fist shows in the recording.",
+    "gestures": [
+      {
+        "name": "openMenu",
+        "at": [1469, 3799]
+      }
+    ]
   }
 }

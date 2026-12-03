@@ -1,0 +1,30 @@
+{
+  "strokes": [],
+  "gestures": [
+    {
+      "name": "undo",
+      "t": 2104
+    },
+    {
+      "name": "redo",
+      "t": 4200
+    },
+    {
+      "name": "redo",
+      "t": 8338
+    },
+    {
+      "name": "redo",
+      "t": 10373
+    },
+    {
+      "name": "undo",
+      "t": 15142
+    }
+  ],
+  "menu": [],
+  "penState": {
+    "precision": 1,
+    "recall": 1
+  }
+}
