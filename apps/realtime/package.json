@@ -13,5 +13,10 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "catalog:",
+    "y-protocols": "catalog:",
+    "yjs": "catalog:"
   }
 }

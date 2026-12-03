@@ -14,14 +14,18 @@
     "bench:render": "node scripts/bench-render.mjs"
   },
   "dependencies": {
+    "@afterglow/collab": "workspace:*",
     "@afterglow/core": "workspace:*",
     "@afterglow/render": "workspace:*",
     "@afterglow/tracking": "workspace:*",
     "@afterglow/ui": "workspace:*",
+    "@hocuspocus/provider": "catalog:",
     "@mediapipe/tasks-vision": "catalog:",
     "onnxruntime-web": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "y-protocols": "catalog:",
+    "yjs": "catalog:",
     "zustand": "catalog:"
   },
   "devDependencies": {

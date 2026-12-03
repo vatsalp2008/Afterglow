@@ -10,6 +10,8 @@ allowBuilds:
 
 # Exact versions shared by every package. Reference them with "catalog:".
 catalog:
+  '@hocuspocus/provider': 4.9.0
+  '@hocuspocus/server': 4.9.0
   '@mediapipe/tasks-vision': 1.0.1
   '@playwright/test': 1.63.0
   '@types/node': 22.20.4
@@ -26,5 +28,7 @@ catalog:
   typescript: 6.0.3
   vite: 8.3.1
   vitest: 5.0.2
+  y-protocols: 1.0.7
+  yjs: 13.6.33
   zod: 4.6.5
   zustand: 5.0.15
