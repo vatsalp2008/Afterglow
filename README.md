@@ -106,13 +106,19 @@ pnpm build && pnpm test:e2e                # Playwright against the production b
 cd ml && uv sync && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
-CI runs all of it on every push and pull request. It also checks the initial download budget, and that the gesture state diagram matches the code.
+CI runs all of it on every push and pull request. It also:
+
+- checks the initial download budget;
+- runs the mouse, keyboard, and landing-page tests in Firefox and Edge;
+- runs Lighthouse on the landing page and the Filter Lab, against budgets ([results](docs/benchmarks.md#lighthouse-phase-7));
+- checks that the gesture state diagram matches the code.
 
 The tests include:
 
 - **Golden replays** of 18 recorded hand sessions;
 - **A convergence test** where three people edit a room at once and always end with the same drawing;
-- **End-to-end tests:** two browsers painting together through the real rooms server, and the real MediaPipe model on a fake camera.
+- **End-to-end tests:** two browsers painting together through the real rooms server, and the real MediaPipe model on a fake camera;
+- **A soak test:** a recorded hand paints for ten minutes, with no console errors, and the GPU's geometries come back to their starting count after every clear (`pnpm --filter @afterglow/web test:soak`, [results](docs/benchmarks.md#soak-phase-7)).
 
 ## Tech stack
 
@@ -137,7 +143,7 @@ The tests include:
   - **Access:** anyone with a room's link can join; links are unguessable, but they're the only access control.
   - **Expiry:** rooms are kept for 30 days after their last change.
   - **Wake-up:** the free-plan server sleeps when nobody is connected, so the first person back waits a few seconds.
-- **Browsers:** it's built and tested in Chrome on a laptop. Other browsers and phones aren't verified yet.
+- **Browsers:** it's built in Chrome on a laptop. Firefox and Edge pass the mouse, keyboard, and landing-page tests in CI, but hand tracking has been measured only in Chrome. Safari and phones aren't verified.
 
 ## Repository
 

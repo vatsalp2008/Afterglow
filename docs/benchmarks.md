@@ -414,3 +414,61 @@ The JavaScript a browser must fetch before a page can run: the entry module and 
 - **What's shared:** about 75 KB of each is shared: React and the parts of core every page uses.
 - **The studio chunk** (the pipeline and the Three.js renderer) is 164 KB gzipped. It starts loading as soon as the page does, but the landing page's text and buttons don't wait for it.
 - **Before that split** (Phase 7), the studio's first download was 261 KB, over budget.
+
+## Soak (Phase 7)
+
+The brief's bar: no console errors and no GPU leaks after 10 minutes of painting.
+
+**Reproduce:** `pnpm --filter @afterglow/web build && pnpm --filter @afterglow/web test:soak`. It takes about 11 minutes, so it isn't part of `test:e2e`. `SOAK_MINUTES` changes the length.
+
+**Method** ([`apps/web/e2e/soak.spec.ts`](../apps/web/e2e/soak.spec.ts)):
+
+- The production build replays a recorded hand drawing circles (`02-slow-circles`, on a loop) in place of the camera, through the studio's whole pipeline, from the hand points to the renderer.
+- Every 150 s, the hand is paused, which ends any stroke in progress, and the canvas is cleared. The geometries Three.js holds on the GPU (`renderer.info.memory.geometries`, shown in the stats panel) must come back to their count on a clear canvas.
+- Any console error fails the test.
+
+**Setup:** MacBook Pro (Mac15,7), Apple M3 Pro, Chrome 158, 2026-12-03.
+
+**Result:** passed.
+
+- **Geometries:** over 4 clears, 11 or 12 strokes were on the canvas before each, held in 13 to 15 geometries. After each clear, the count was back to 2, the same as on the clear canvas at the start.
+- **Console errors:** none.
+
+**What it doesn't cover:**
+
+- **Other GPU resources:** it counts geometries. Textures and the JavaScript heap aren't checked.
+- **Live tracking:** the recording stands in for the camera and MediaPipe, so the tracking worker isn't soaked.
+
+## Lighthouse (Phase 7)
+
+**Reproduce:** `pnpm --filter @afterglow/web build && pnpm --filter @afterglow/web test:lighthouse`. CI's Lighthouse job runs it on every push and keeps the reports as an artifact. The budgets are in [`apps/web/lighthouserc.json`](../apps/web/lighthouserc.json).
+
+**Method:**
+
+- Lighthouse 13.6, through Lighthouse CI 0.16.1, with the desktop preset: Afterglow is made for laptops and desktops.
+- The production build, served locally, with 3 runs per page. The median run is reported.
+- Chrome renders WebGL in software (SwiftShader), because CI machines have no GPU.
+
+**Results** (CI: GitHub's Ubuntu 24.04 runner, Chrome 158, 2026-12-03, the median run):
+
+| Page                 | Performance | Accessibility | Best practices | SEO | First paint | Largest paint | Layout shift | Blocking time |
+| -------------------- | ----------- | ------------- | -------------- | --- | ----------- | ------------- | ------------ | ------------- |
+| Landing page (`/`)   | 73          | 100           | 100            | 100 | 0.4 s       | 0.4 s         | 0            | 730 ms        |
+| Filter Lab (`/lab/`) | 100         | 100           | 100            | 100 | 0.4 s       | 0.4 s         | 0.026        | 0 ms          |
+
+- **The landing page's blocking time is its renderer starting in software.** The page draws its hero with WebGL from the start, and compiling the shaders in SwiftShader holds the main thread for most of a second.
+- **With a GPU,** on the M3 Pro laptop (the same build, without the SwiftShader flags), the landing page scored 100 in 3 runs of 3, with no blocking time. First paint came at 0.24–0.37 s.
+- **The hero's start is marked** (`hero-start`). In CI's median run, it started 0.45 s after navigation; on the laptop's GPU, after 0.10–0.13 s. A missing mark means the renderer or the hero didn't run, and that fails the job. Without it, a browser that fell back to the "can't run the light renderer" message would score better, not worse.
+
+**Budgets** (each fails CI):
+
+- **Every page:** accessibility, best practices, and SEO at 100. First paint within 1.8 s, the largest paint within 2.5 s, and layout shift under 0.1: Google's "good" thresholds.
+- **The landing page:** performance at least 60, and the hero starting within 2 s.
+- **The Filter Lab:** performance at least 90.
+
+**Before** (earlier in Phase 7): the pages loaded their fonts from Google Fonts, whose stylesheet blocked the first paint (an estimated 330 ms), and they had no description for search results (SEO 90). The fonts now ship with the app ([`packages/ui/src/fonts`](../packages/ui/src/fonts/README.md)).
+
+**What these numbers don't cover:**
+
+- **Phones:** the mobile preset, with a slowed phone CPU and network, isn't run.
+- **The deployed site:** these runs serve the build locally. The brief asks for Lighthouse CI on deployed previews too, which waits on choosing a host for the website.
