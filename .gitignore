@@ -27,3 +27,6 @@ __pycache__
 .mypy_cache
 .pytest_cache
 .ruff_cache
+
+# The rooms server's local database
+apps/realtime/data

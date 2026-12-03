@@ -10,6 +10,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@afterglow/collab": "workspace:*",
+    "@afterglow/core": "workspace:*",
+    "@hocuspocus/provider": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
