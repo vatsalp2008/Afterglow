@@ -1186,10 +1186,6 @@ export class Studio {
   }
 
   /**
-   * Swaps a finished stroke for the clean shape it looks like (ADR 0014), as its own
-   * undo step: undo brings back the stroke as drawn.
-   */
-  /**
    * Refine (ADR 0016): sends a picture of the strokes to the API, and swaps the clean art
    * it returns in for them, as one undo step, drawing itself in. Drawing carries on while
    * it waits; strokes drawn meanwhile stay.
@@ -1334,6 +1330,10 @@ export class Studio {
     return false;
   }
 
+  /**
+   * Swaps a finished stroke for the clean shape it looks like (ADR 0014), as its own
+   * undo step: undo brings back the stroke as drawn.
+   */
   private snap(stroke: Stroke): void {
     if (!useStudioStore.getState().snap) return;
     const snapped = snapStroke(stroke, newId);
