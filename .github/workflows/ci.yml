@@ -85,7 +85,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @afterglow/web build
-      # The landing page and the Filter Lab, against the budgets in apps/web/lighthouserc.json.
+      # The landing page and the Filter Lab, against the budgets in apps/web/lighthouserc.cjs.
       - run: pnpm --filter @afterglow/web test:lighthouse
       - name: Upload Lighthouse reports
         if: always()

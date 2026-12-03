@@ -441,7 +441,7 @@ The brief's bar: no console errors and no GPU leaks after 10 minutes of painting
 
 ## Lighthouse (Phase 7)
 
-**Reproduce:** `pnpm --filter @afterglow/web build && pnpm --filter @afterglow/web test:lighthouse`. CI's Lighthouse job runs it on every push and keeps the reports as an artifact. The budgets are in [`apps/web/lighthouserc.json`](../apps/web/lighthouserc.json).
+**Reproduce:** `pnpm --filter @afterglow/web build && pnpm --filter @afterglow/web test:lighthouse`. CI's Lighthouse job runs it on every push and keeps the reports as an artifact. The budgets are in [`apps/web/lighthouserc.cjs`](../apps/web/lighthouserc.cjs).
 
 **Method:**
 
