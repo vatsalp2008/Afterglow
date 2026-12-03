@@ -46,6 +46,9 @@ describe('runBench', () => {
     const result = runBench(fixtures, labels, () => (t += 0.5));
     expect(result.frames).toBe(120);
     expect(result.frameMs).toEqual({ p50: 0.5, p95: 0.5, max: 0.5 });
+    // Each replay also reads the clock once before and once after: 121 steps of 0.5 for 60 frames.
+    expect(result.fixtures[0]!.totalMs).toBe(60.5);
+    expect(result.meanFrameMs).toBeCloseTo(121 / 120, 9);
     expect(result.fixtures.map((f) => f.name)).toEqual([BENCH_STILL, BENCH_FAST]);
     expect(result.fixtures.every((f) => f.score.strokes === 0)).toBe(true);
     expect(result.jitter.raw).toBeCloseTo(0, 9);

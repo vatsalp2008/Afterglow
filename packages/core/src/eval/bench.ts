@@ -18,8 +18,10 @@ export interface Spread {
 export interface BenchFixture {
   name: string;
   frames: number;
-  /** Pipeline time per frame (ms). */
+  /** Pipeline time per frame (ms). Needs a fine clock: browsers round theirs to about 0.1 ms. */
   frameMs: Spread;
+  /** The whole replay (ms): measurable with a coarse clock too. */
+  totalMs: number;
   score: FixtureScore;
 }
 
@@ -27,6 +29,8 @@ export interface BenchResult {
   fixtures: BenchFixture[];
   /** Pipeline time per frame across every recording (ms). */
   frameMs: Spread;
+  /** Total replay time over total frames (ms): the per-frame cost a coarse clock can still measure. */
+  meanFrameMs: number;
   frames: number;
   /** Pen-point jitter on the still hand while held still, RMS px at the recording's size: raw, and with the default filter. */
   jitter: { raw: number; filtered: number };
@@ -71,13 +75,16 @@ export function runBench(
   for (const [name, rec] of [...fixtures].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const label = labels[name];
     if (!label) throw new Error(`${name} has no label`);
+    const started = clock();
     const replay = replaySession(rec, config, clock);
+    const totalMs = clock() - started;
     const frameMs = replay.frameMs ?? [];
     all.push(...frameMs);
     results.push({
       name,
       frames: rec.frames.length,
       frameMs: spread(frameMs),
+      totalMs,
       score: scoreFixture(name, replay, label),
     });
   }
@@ -100,6 +107,7 @@ export function runBench(
   return {
     fixtures: results,
     frameMs: spread(all),
+    meanFrameMs: results.reduce((sum, r) => sum + r.totalMs, 0) / Math.max(1, all.length),
     frames: all.length,
     jitter: { raw: jitterRms(held(true)), filtered: jitterRms(held(false)) },
     lagMs: estimateLag(track(fast, true), track(fast, false)),
