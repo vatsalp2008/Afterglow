@@ -6,6 +6,8 @@ const isCI = Boolean(process.env['CI']);
 const handVideo = fileURLToPath(new URL('./e2e/assets/hand-640x480.mjpeg', import.meta.url));
 // Software WebGL, so rendering works on GPU-less CI machines.
 const softwareGl = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+/** What other browsers run: painting with the mouse and keyboard, the landing page, the styles. */
+const BROWSER_SMOKE = /(smoke|keyboard|landing|styles)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -25,8 +27,26 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /camera\.spec\.ts/,
+      testIgnore: /(camera|soak)\.spec\.ts/,
       use: { launchOptions: { args: softwareGl } },
+    },
+    // Other browsers (brief: current Chrome, Edge, and Firefox): the pointer smoke set, run by
+    // CI's browsers job (`pnpm --filter @afterglow/web test:browsers`), which installs them.
+    {
+      name: 'firefox',
+      testMatch: BROWSER_SMOKE,
+      use: { ...devices['Desktop Firefox'], channel: undefined },
+    },
+    {
+      name: 'edge',
+      testMatch: BROWSER_SMOKE,
+      use: { ...devices['Desktop Edge'], channel: 'msedge', launchOptions: { args: softwareGl } },
+    },
+    {
+      // Minutes long, so not part of the default run: `pnpm --filter @afterglow/web test:soak`.
+      name: 'soak',
+      testMatch: /soak\.spec\.ts/,
+      use: { launchOptions: { args: isCI ? softwareGl : [] } },
     },
     {
       name: 'camera',

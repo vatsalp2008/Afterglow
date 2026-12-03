@@ -47,6 +47,30 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  browsers:
+    name: Firefox and Edge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @afterglow/web build
+      - name: Install Firefox and Edge
+        run: pnpm --filter @afterglow/web exec playwright install --with-deps firefox msedge
+      - run: pnpm --filter @afterglow/web test:browsers
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-browsers
+          path: apps/web/playwright-report
+          retention-days: 7
+
   ml:
     name: Python (ml)
     runs-on: ubuntu-24.04
