@@ -4,17 +4,17 @@ Afterglow turns webcam hand tracking into glowing light strokes in real time, in
 
 ## Packages
 
-| Package             | Responsibility                                                                                                                                                                                                                                                   | Depends on                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `packages/core`     | Pure logic: coordinate spaces, hand identity, filters, the pinch and tool gesture state machines, stroke building, undo/redo history, the timelapse timeline, drawing files, shape snapping, the doodle rasterizer, Refine's SVG path reader, fixture evaluation | nothing                    |
-| `packages/tracking` | Camera access and the MediaPipe Tasks `HandLandmarker` adapter                                                                                                                                                                                                   | core                       |
-| `packages/render`   | Three.js light renderer: ribbons, sparks, bloom, darkroom composite; stroke outlines and SVG export                                                                                                                                                              | core                       |
-| `packages/ui`       | Design tokens, icons, and base React primitives                                                                                                                                                                                                                  | nothing                    |
-| `packages/collab`   | Yjs document schema and binding (Phase 6)                                                                                                                                                                                                                        | core                       |
-| `apps/web`          | The studio: wires the pipeline together and renders the controls                                                                                                                                                                                                 | core, tracking, render, ui |
-| `apps/api`          | Edge API: `/refine` ([ADR 0016](adr/0016-refine.md))                                                                                                                                                                                                             | core                       |
-| `apps/realtime`     | Rooms server; the Yjs websocket arrives in Phase 6                                                                                                                                                                                                               | nothing                    |
-| `ml/`               | Python training pipeline for the doodle classifier, a separate uv project ([ADR 0015](adr/0015-doodle-model.md))                                                                                                                                                 | nothing                    |
+| Package             | Responsibility                                                                                                                                                                                                                                                   | Depends on                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `packages/core`     | Pure logic: coordinate spaces, hand identity, filters, the pinch and tool gesture state machines, stroke building, undo/redo history, the timelapse timeline, drawing files, shape snapping, the doodle rasterizer, Refine's SVG path reader, fixture evaluation | nothing                            |
+| `packages/tracking` | Camera access and the MediaPipe Tasks `HandLandmarker` adapter                                                                                                                                                                                                   | core                               |
+| `packages/render`   | Three.js light renderer: ribbons, sparks, bloom, darkroom composite; stroke outlines and SVG export                                                                                                                                                              | core                               |
+| `packages/ui`       | Design tokens, icons, and base React primitives                                                                                                                                                                                                                  | nothing                            |
+| `packages/collab`   | Rooms ([ADR 0018](adr/0018-rooms.md)): the Yjs document's strokes as the studio's stroke store, live strokes in progress, presence, and the shared canvas and clock                                                                                              | core                               |
+| `apps/web`          | The studio: wires the pipeline together and renders the controls                                                                                                                                                                                                 | core, tracking, render, ui, collab |
+| `apps/api`          | Edge API: `/refine` ([ADR 0016](adr/0016-refine.md))                                                                                                                                                                                                             | core                               |
+| `apps/realtime`     | Rooms server: Hocuspocus with SQLite, room limits and expiry ([ADR 0018](adr/0018-rooms.md))                                                                                                                                                                     | nothing                            |
+| `ml/`               | Python training pipeline for the doodle classifier, a separate uv project ([ADR 0015](adr/0015-doodle-model.md))                                                                                                                                                 | nothing                            |
 
 ```mermaid
 flowchart TD
@@ -25,14 +25,13 @@ flowchart TD
   tracking --> core
   render --> core
   collab[packages/collab] --> core
+  web --> collab
   api[apps/api] --> core
 ```
 
 Internal packages export their TypeScript source and are compiled by the consumer (Vite or Vitest). See [ADR 0001](adr/0001-monorepo-and-pure-core.md).
 
 ## Runtime data flow
-
-Solid arrows exist today; dashed arrows are planned.
 
 ```mermaid
 flowchart LR
@@ -54,7 +53,8 @@ flowchart LR
   STORE --> REN[LightRenderer<br/>ribbons, sparks, bloom]
   CAM --> REN
   STORE --> TL[Timeline<br/>timelapse replay] --> REN
-  STORE -.->|Phase 6| COLLAB[Yjs document]
+  STORE <-->|finished strokes| COLLAB[Yjs document<br/>rooms server]
+  ENG -->|strokes in progress| LIVE[Live messages<br/>relayed, not stored] --> REN
   STORE -->|settled group, 28x28| ONNX[Doodle classifier<br/>onnxruntime-web, int8] -->|guess names the drawing| STORE
   STORE -->|strokes-only PNG| API[/refine<br/>Gemini/] -->|checked SVG paths| STORE
 ```
@@ -103,6 +103,19 @@ Bloom only ever sees light, so bright objects in the room never glow.
   - **In the studio,** the clean paths come back as strokes that draw themselves in, as one undo step.
 - **Labeled recordings** (`?record=shapes`, `?record=doodles`) save strokes drawn to a prompt, never snapped. They measure snapping and the doodle model on air-drawn strokes, as `fixtures/shapes` and `fixtures/doodles`.
 
+## Rooms
+
+Painting together ([ADR 0018](adr/0018-rooms.md)):
+
+- **The shared stroke store.** In a room, the studio's stroke store is `RoomStrokes` (packages/collab) instead of the local `History`. Both implement core's `StrokeStore`, so the rest of the studio doesn't know the difference.
+  - Finished strokes live in the room's Yjs document, with their authors.
+  - Each person changes and undoes only their own strokes.
+- **Strokes in progress** go out as small messages of new points. The server relays them and never stores them.
+- **Presence:** cursors and names travel through Yjs Awareness.
+- **The shared space:** everyone draws on one 4:3 canvas on a shared clock, mapped onto each person's own frame and session clock.
+- **The server** (`apps/realtime`) runs Hocuspocus. It keeps rooms in SQLite, turns away a ninth person, and deletes rooms unchanged for 30 days.
+- **Loading:** the room code loads only when someone joins a room.
+
 ## Saving and opening
 
 - **The PNG** is the renderer's own frame, rendered with fade off and the video hidden: a long exposure, light only.
@@ -121,7 +134,8 @@ Bloom only ever sees light, so bright objects in the room never glow.
   - recorded hand sessions (strokes, gestures, the gesture menu);
   - the real MediaPipe model on Chrome's fake camera, including the camera stopping and the tracking watchdog;
   - the camera permission messages;
-  - shape snapping, the doodle model, and Refine (against a stand-in API).
+  - shape snapping, the doodle model, and Refine (against a stand-in API);
+  - two people in a room, against the real rooms server.
 - **Python (`ml/`):** ruff, strict mypy, and pytest. The doodle rasterizer is checked against the same parity cases in Python and TypeScript.
 - **API tests** use a stand-in model, so no test calls Gemini.
 - **CI** runs all of it on every push and pull request.

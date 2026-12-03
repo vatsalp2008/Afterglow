@@ -335,3 +335,29 @@ These results back [ADR 0016](adr/0016-refine.md).
 - **One small sketch.** Bigger drawings get longer answers with more paths, which take longer to generate.
 - **One network, at one time of day.** The provider's load varies, and the flagship models were overloaded when Refine's model was chosen (ADR 0016). The deployed API is measured again in Phase 7.
 - **The browser's own work:** encoding the 1024x1024 PNG and uploading it to the API.
+
+## Room sync (Phase 6)
+
+These results back [ADR 0018](adr/0018-rooms.md).
+
+**Reproduce:** `pnpm --filter @afterglow/realtime bench:sync [-- --url wss://host] [--runs N]`. Without `--url`, it starts a server in its own process.
+
+**Method:**
+
+- Two clients join one new room from the same process, so they share a clock.
+- For each run, one client:
+  - writes a finished stroke of 60 points to the document;
+  - sends a live-stroke message of 3 points, which the server relays without storing.
+- The script times each until the other client receives it.
+
+**Setup:** MacBook Pro (Mac15,7), Apple M3 Pro, Node 22.20, 2026-12-03.
+
+| Server                                                   | Runs | Finished stroke p50 / p95 | Live message p50 / p95 |
+| -------------------------------------------------------- | ---- | ------------------------- | ---------------------- |
+| In the same process (loopback)                           | 100  | 1.5 / 2.9 ms              | 0.5 / 1.0 ms           |
+| The Docker image (`apps/realtime/Dockerfile`), localhost | 50   | 4.0 / 5.1 ms              | 1.5 / 2.1 ms           |
+
+### What these numbers don't cover
+
+- **The network.** These are the software's own cost: encoding, the server's relay, and decoding. Over the internet, add the round trip to the server. The deployed server will be measured once it's hosted (Phase 6's gate).
+- **The studio's own pacing.** It sends live strokes at most 30 times a second, so a point can wait up to 33 ms before it's sent, plus up to one display frame to draw.
