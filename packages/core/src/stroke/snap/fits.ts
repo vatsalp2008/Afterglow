@@ -173,9 +173,15 @@ export function turnAngle(a: Vec2, b: Vec2, c: Vec2): number {
  * The corners of a closed path, in drawing order, as indices into `ring` (an evenly
  * resampled path whose last point meets its first). Douglas–Peucker runs on both halves
  * of the loop, split at the point farthest from the start, so the start needn't be a
- * corner. Vertices turning less than `minTurn` are dropped.
+ * corner. Vertices turning less than `minTurn` are dropped, and so are those turning
+ * `maxTurn` or more: the hand doubling back, not a corner.
  */
-export function closedCorners(ring: readonly Vec2[], epsilon: number, minTurn: number): number[] {
+export function closedCorners(
+  ring: readonly Vec2[],
+  epsilon: number,
+  minTurn: number,
+  maxTurn = Math.PI,
+): number[] {
   const n = ring.length - 1;
   if (n < 4) return [];
   const first = ring[0]!;
@@ -191,7 +197,8 @@ export function closedCorners(ring: readonly Vec2[], epsilon: number, minTurn: n
     const prev = ring[vertices[(k - 1 + vertices.length) % vertices.length]!]!;
     const here = ring[vertices[k]!]!;
     const next = ring[vertices[(k + 1) % vertices.length]!]!;
-    if (turnAngle(prev, here, next) >= minTurn) corners.push(vertices[k]!);
+    const turn = turnAngle(prev, here, next);
+    if (turn >= minTurn && turn < maxTurn) corners.push(vertices[k]!);
   }
   return corners;
 }

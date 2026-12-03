@@ -39,26 +39,36 @@ export interface SnapConfig {
   roundness: number;
   /** Corners turn at least this much (radians). */
   cornerTurn: number;
+  /** A turn this sharp is the hand doubling back, as at the start of a stroke, not a corner (radians). */
+  reversalTurn: number;
   /** A rectangle's corners are within this of a right angle (radians). */
   rightAngleTolerance: number;
   /** Corner finding tolerates wobbles up to this share of the bounding box's diagonal. */
   cornerEpsilon: number;
+  /** An arrow's shaft is at least this share of the stroke's length. */
+  arrowShaft: number;
+  /** An arrowhead stays within this share of the shaft's length of the tip. */
+  arrowHead: number;
   /** Spacing of the clean shape's points (canvas units). */
   spacing: number;
 }
 
+/** Set on air-drawn shapes (ADR 0014): `pnpm --filter @afterglow/fixtures eval:shapes`. */
 export const DEFAULT_SNAP: SnapConfig = {
   minLength: 60,
-  straightness: 0.95,
+  straightness: 0.8,
   lineResidual: 0.025,
   closeGap: 0.2,
   minScore: 0.8,
   minArrowScore: 0.72,
-  ellipseResidual: 0.12,
-  roundness: 0.85,
+  ellipseResidual: 0.1,
+  roundness: 0.75,
   cornerTurn: (35 * Math.PI) / 180,
   rightAngleTolerance: (25 * Math.PI) / 180,
   cornerEpsilon: 0.06,
+  reversalTurn: (155 * Math.PI) / 180,
+  arrowShaft: 0.28,
+  arrowHead: 0.8,
   spacing: 2.5,
 };
 
@@ -164,7 +174,7 @@ function matchEllipse(closed: readonly Vec2[], config: SnapConfig): ShapeMatch |
 
 function matchPolygon(closed: readonly Vec2[], sides: 3 | 4, config: SnapConfig, diag: number): ShapeMatch | null {
   const ring = ringOf(closed, 96);
-  const corners = closedCorners(ring, config.cornerEpsilon * diag, config.cornerTurn);
+  const corners = closedCorners(ring, config.cornerEpsilon * diag, config.cornerTurn, config.reversalTurn);
   if (corners.length !== sides) return null;
   const lines = sideLines(ring, corners);
   const vertices: Vec2[] = [];
@@ -217,7 +227,7 @@ function matchPolygon(closed: readonly Vec2[], sides: 3 | 4, config: SnapConfig,
  * An arrow drawn in one stroke: a straight shaft to the tip, where the path turns back,
  * then barbs on both sides of the shaft, near the tip.
  */
-function matchArrow(points: readonly Vec2[], length: number, diag: number): ShapeMatch | null {
+function matchArrow(points: readonly Vec2[], length: number, diag: number, config: SnapConfig): ShapeMatch | null {
   const vertices = simplify(points, 0.05 * diag);
   let tipIndex = -1;
   for (let k = 1; k < vertices.length - 1; k++) {
@@ -231,7 +241,7 @@ function matchArrow(points: readonly Vec2[], length: number, diag: number): Shap
   const tipAt = points.indexOf(tipPoint);
   const shaftPoints = points.slice(0, tipAt + 1);
   const shaftLength = distance(points[0]!, tipPoint);
-  if (shaftLength < 0.35 * length || shaftPoints.length < 2) return null;
+  if (shaftLength < config.arrowShaft * length || shaftPoints.length < 2) return null;
   const shaft = fitLine(shaftPoints);
   if (shaft.rms > 0.05 * shaftLength) return null;
 
@@ -239,7 +249,7 @@ function matchArrow(points: readonly Vec2[], length: number, diag: number): Shap
   const tip = projectOnLine(tipPoint, shaft);
   const back = { x: (tail.x - tip.x) / shaftLength, y: (tail.y - tip.y) / shaftLength };
   const head = points.slice(tipAt + 1);
-  if (head.some((p) => distance(p, tip) > 0.6 * shaftLength)) return null;
+  if (head.some((p) => distance(p, tip) > config.arrowHead * shaftLength)) return null;
   // The farthest head point on each side of the shaft is that barb's end.
   let left: Vec2 | null = null;
   let right: Vec2 | null = null;
@@ -292,7 +302,7 @@ export function recognizeShape(raw: readonly Vec2[], config: SnapConfig = DEFAUL
   const match = recognize(closed ?? points, TEMPLATES);
   if (!match) return null;
   if (!closed)
-    return match.name === 'arrow' && match.score >= config.minArrowScore ? matchArrow(points, length, diag) : null;
+    return match.name === 'arrow' && match.score >= config.minArrowScore ? matchArrow(points, length, diag, config) : null;
   if (match.score < config.minScore) return null;
   // $1's favorite first; its scores for the closed shapes are close, so a fit that fails
   // passes the stroke on to the next shape.
