@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-01
+- Revised: 2026-12-03, with the air-drawn results (Evidence)
 
 ## Context
 
@@ -51,7 +52,7 @@ The domain shift matters because the two kinds of drawing differ. Quick, Draw! w
    - The int8 model ships if it loses at most 1 point of top-1 accuracy on the test split; otherwise the float32 one does.
    - `afterglow-ml export --ship` copies the model and its class list into `apps/web/public/models`.
 
-8. **The augmented model ships,** although it's 1.1 points behind the plain one on the test split. The test split is Quick, Draw!, which is the domain augmentation gives up accuracy on; the bet is that it gains accuracy on air drawing. Air-drawn doodles decide this (Consequences).
+8. **The augmented model ships,** although it's 1.1 points behind the plain one on the test split. The test split is Quick, Draw!, which is the domain augmentation gives up accuracy on; the bet is that it holds up better on air drawing. The air-drawn doodles bear this out (Evidence).
 
 9. **In the studio** (`apps/web/src/studio/doodleModel.ts`).
    - **Runtime:** onnxruntime-web's WebAssembly runtime, single-threaded so the page needs no cross-origin isolation.
@@ -81,6 +82,16 @@ On the held-out Quick, Draw! test split, 80,000 drawings, with the int8 models a
 - **End to end:** a house drawn with the mouse is guessed as a house, and accepting the guess names the saved file `afterglow-house-….json`. That test runs against the production build, so it loads the real model.
 - **Unit tests** cover grouping (the 2 s join, the 1.5 s settle, and skipping snapped shapes), the label format, and the rasterizer parity on both sides.
 
+**On air-drawn doodles:** one person (`p1`) drew 12 of the classes three times each. The full method and results are in [`ml/REPORT.md`](../../ml/REPORT.md). "Shown" is what the studio does: a guess appears only at a probability of 0.55 or more.
+
+| Model     | Air-drawn top-1 | Shown and right | Shown and wrong | Mean probability of the true class: air, against Quick, Draw! |
+| --------- | --------------- | --------------- | --------------- | ------------------------------------------------------------- |
+| Augmented | 34 of 36        | 34              | 0               | 0.883, against 0.874                                          |
+| Plain     | 34 of 36        | 30              | 2               | 0.833, against 0.881                                          |
+
+- **Top-1 ties:** both models make the same two mistakes, a moon guessed as a banana and a tree guessed as a cloud.
+- **Confidence doesn't.** The augmented model is as sure of itself on air drawings as on Quick, Draw!, and its mistakes are too unsure to show. The plain model is less sure on air drawings, so it hides four right guesses and shows its two wrong ones.
+
 ## Alternatives considered
 
 - **A larger model, or a pretrained one.** 28x28 doodles don't need it, and a model under 250 KB loads in a moment.
@@ -91,7 +102,7 @@ On the held-out Quick, Draw! test split, 80,000 drawings, with the int8 models a
 
 ## Consequences
 
-- **The augmented model ships on a bet.** If air-drawn doodles show the plain model doing better, it ships instead: run `export --name plain --ship`.
+- **The case for the augmented model rests on 36 doodles from one person.** A 34-of-36 score has a 95% confidence interval of about 82% to 98%. More people drawing with `?record=doodles` would firm it up. If they show the plain model doing better, it ships instead: run `export --name plain --ship`.
 - **The first guess downloads the runtime,** about 3.7 MB of WebAssembly after compression (14 MB uncompressed). The browser caches it after that.
 - **Quick, Draw! drawings were chosen by Google's own model.** Only drawings that model recognized are used, so the test split is easier than the full dataset.
 - **Mistakes follow the shapes.** Banana and moon are both crescents; spider and sun are both a round middle with lines coming out of it.
