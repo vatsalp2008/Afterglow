@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    // No DOM types: collab, like core, runs unchanged in Node, a browser, or a worker.
+    "lib": ["ES2023"],
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src", "vitest.config.ts"]
 }

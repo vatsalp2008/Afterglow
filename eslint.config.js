@@ -44,9 +44,9 @@ export default defineConfig([
     extends: [reactHooks.configs.flat['recommended-latest'], reactRefresh.configs.vite],
   },
 
-  // The core package must stay pure: no DOM, clock, or randomness (see its README).
+  // core and collab must stay pure: no DOM, clock, or randomness (see their READMEs).
   {
-    files: ['packages/core/src/**/*.ts'],
+    files: ['packages/core/src/**/*.ts', 'packages/collab/src/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
