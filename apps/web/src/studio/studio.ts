@@ -74,6 +74,7 @@ import { HERO_FADE_MS, HERO_HOLD_MS, heroExposure, heroTimeline, loadHero, place
 import { DoodleModel } from './doodleModel';
 import { me, newRoomId } from './identity';
 import type { RoomSession } from './room';
+import { refineApiUrl } from './refineApi';
 import { REFINE_PROBLEM_COPY, refineProblem } from './refineCopy';
 import { refineImage } from './refineImage';
 import { download, downloadJson, fileName, stamp } from './download';
@@ -113,8 +114,8 @@ interface Replay {
 
 const newId = () => crypto.randomUUID();
 
-/** Where the API is: proxied in development and preview, set per deployment otherwise. */
-const API_URL = (import.meta.env['VITE_API_URL'] as string | undefined) ?? `${import.meta.env.BASE_URL}api`;
+/** Where Refine's API is, or null when this build has no Refine (refineApi.ts). */
+const API_URL = refineApiUrl(import.meta.env['VITE_API_URL'] as string | undefined, import.meta.env.BASE_URL);
 /** Refine gives up after this long; the API's own limit is 25 s. */
 const REFINE_TIMEOUT_MS = 35_000;
 /** Refined art starts drawing in this long after it arrives. */
@@ -1360,6 +1361,10 @@ export class Studio {
    */
   async refine(): Promise<void> {
     if (this.refining || this.replay || this.mode !== 'studio') return;
+    if (API_URL === null) {
+      showToast(REFINE_PROBLEM_COPY.notConfigured);
+      return;
+    }
     for (const st of this.builder.finishAll()) this.history.add(st);
     const sent = this.mine();
     const box = refineBox(sent);
