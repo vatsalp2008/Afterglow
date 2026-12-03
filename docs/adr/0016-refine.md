@@ -52,7 +52,7 @@ Answers from the model can't be trusted as they come:
    - **Not retried:** a rate limit or a refused key. Asking again wouldn't help.
 
 6. **The model:** Gemini through its REST API, with plain `fetch` and no SDK (`apps/api/src/gemini.ts`).
-   - JSON mode with the schema, at temperature 0.4.
+   - JSON mode with the schema, and no sampling settings: Google ignores `temperature`, `top_p`, and `top_k` from Gemini 3.5 Flash-Lite on, and says later models will reject requests that set them. (Until 2026-12-03 it sent a temperature of 0.4, which had no effect.)
    - **The default is `gemini-3.5-flash-lite`.** The first default, `gemini-3.8-flash`, was replaced after live calls: the flagship models were overloaded or took over 25 s.
    - **The provider is swappable:** the model sits behind a small `RefineModel` interface, and `GEMINI_MODEL` changes the model.
 

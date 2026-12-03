@@ -46,7 +46,8 @@ export function geminiModel(options: GeminiOptions): RefineModel {
         generationConfig: {
           responseMimeType: 'application/json',
           responseJsonSchema: REFINE_JSON_SCHEMA,
-          temperature: 0.4,
+          // No sampling settings: from Gemini 3.5 Flash-Lite on they're ignored, and later
+          // models reject requests that set them.
         },
       };
       let res: Response;
