@@ -4,11 +4,13 @@ import styles from './Intro.module.css';
 import { CAMERA_IMPOSSIBLE, ERROR_COPY } from './errorCopy';
 import { useStudioStore } from './store';
 
-export function Intro({ studio }: { studio: Studio }) {
+/** The first screen. `studio` is null while its code is still loading. */
+export function Intro({ studio }: { studio: Studio | null }) {
   const phase = useStudioStore((s) => s.phase);
   const loading = useStudioStore((s) => s.loadingMessage);
   const error = useStudioStore((s) => s.error);
   const starting = phase === 'starting';
+  const busy = starting || studio === null;
 
   return (
     <div className={styles.intro}>
@@ -34,11 +36,11 @@ export function Intro({ studio }: { studio: Studio }) {
 
         <div className={styles.actions}>
           {!(error && CAMERA_IMPOSSIBLE.has(error)) && (
-            <Button onClick={() => void studio.startCamera()} disabled={starting}>
+            <Button onClick={() => void studio?.startCamera()} disabled={busy}>
               {error ? 'Try again' : 'Start painting'}
             </Button>
           )}
-          <Button variant="secondary" onClick={() => studio.startPointer()} disabled={starting}>
+          <Button variant="secondary" onClick={() => studio?.startPointer()} disabled={busy}>
             Paint without the camera
           </Button>
         </div>
