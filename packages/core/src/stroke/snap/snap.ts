@@ -302,7 +302,9 @@ export function recognizeShape(raw: readonly Vec2[], config: SnapConfig = DEFAUL
   const match = recognize(closed ?? points, TEMPLATES);
   if (!match) return null;
   if (!closed)
-    return match.name === 'arrow' && match.score >= config.minArrowScore ? matchArrow(points, length, diag, config) : null;
+    return match.name === 'arrow' && match.score >= config.minArrowScore
+      ? matchArrow(points, length, diag, config)
+      : null;
   if (match.score < config.minScore) return null;
   // $1's favorite first; its scores for the closed shapes are close, so a fit that fails
   // passes the stroke on to the next shape.

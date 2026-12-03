@@ -176,12 +176,7 @@ export function turnAngle(a: Vec2, b: Vec2, c: Vec2): number {
  * corner. Vertices turning less than `minTurn` are dropped, and so are those turning
  * `maxTurn` or more: the hand doubling back, not a corner.
  */
-export function closedCorners(
-  ring: readonly Vec2[],
-  epsilon: number,
-  minTurn: number,
-  maxTurn = Math.PI,
-): number[] {
+export function closedCorners(ring: readonly Vec2[], epsilon: number, minTurn: number, maxTurn = Math.PI): number[] {
   const n = ring.length - 1;
   if (n < 4) return [];
   const first = ring[0]!;
