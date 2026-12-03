@@ -2,6 +2,27 @@
 
 import type { Stroke } from './types.ts';
 
+/**
+ * What the studio draws from and edits: this History when painting alone, or a room's
+ * shared strokes (packages/collab), where each person changes and undoes only their own.
+ */
+export interface StrokeStore {
+  readonly strokes: readonly Stroke[];
+  /** Increments on every change, so observers can skip work when nothing changed. */
+  readonly version: number;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  add(stroke: Stroke): void;
+  /** Removes every stroke this person may change, as one undo step. */
+  clear(): void;
+  /** Swaps strokes for others; calls with the same non-null `group` merge into one undo step. */
+  replace(removed: readonly Stroke[], added: readonly Stroke[], group?: string | null): void;
+  undo(): boolean;
+  redo(): boolean;
+  /** Whether this person may change the stroke: always alone; in a room, only their own. */
+  owns(stroke: Stroke): boolean;
+}
+
 type Command =
   | { kind: 'add'; stroke: Stroke }
   | { kind: 'clear'; removed: Stroke[] }
@@ -9,7 +30,7 @@ type Command =
 
 const ids = (strokes: readonly Stroke[]) => new Set(strokes.map((s) => s.id));
 
-export class History {
+export class History implements StrokeStore {
   private items: Stroke[] = [];
   private undoStack: Command[] = [];
   private redoStack: Command[] = [];
@@ -26,6 +47,10 @@ export class History {
 
   get canRedo(): boolean {
     return this.redoStack.length > 0;
+  }
+
+  owns(): boolean {
+    return true;
   }
 
   add(stroke: Stroke): void {
