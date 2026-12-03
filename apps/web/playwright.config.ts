@@ -46,10 +46,19 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    // Serves the production build; turbo runs `build` before `test:e2e`.
-    command: `pnpm exec vite preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
-    url: `http://127.0.0.1:${String(PORT)}`,
-    reuseExistingServer: !isCI,
-  },
+  webServer: [
+    {
+      // Serves the production build; turbo runs `build` before `test:e2e`.
+      command: `pnpm exec vite preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
+      url: `http://127.0.0.1:${String(PORT)}`,
+      reuseExistingServer: !isCI,
+    },
+    {
+      // The rooms server, where the studio looks for it by default (this host, port 1234).
+      command: 'node ../realtime/src/main.ts',
+      url: 'http://127.0.0.1:1234/health',
+      reuseExistingServer: !isCI,
+      env: { PORT: '1234', DATABASE_PATH: ':memory:' },
+    },
+  ],
 });
