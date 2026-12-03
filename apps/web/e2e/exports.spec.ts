@@ -49,10 +49,14 @@ test('saves an image, a vector image, and a drawing file that opens again', asyn
   expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
   const svg = (await saveFrom(page, /^Save vector image/)).toString('utf8');
-  const parsed = await page.evaluate((text) => {
+  // Read in a blank page, as a saved file is opened: the site's own pages allow no inline
+  // styles (src/site/headers.ts), and the file blends its strokes with style attributes.
+  const blank = await page.context().newPage();
+  const parsed = await blank.evaluate((text) => {
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
     return { broken: doc.querySelector('parsererror') !== null, strokes: doc.querySelectorAll('[data-stroke]').length };
   }, svg);
+  await blank.close();
   expect(parsed).toEqual({ broken: false, strokes: 2 });
 
   const drawing = await saveFrom(page, /^Save drawing file/);
