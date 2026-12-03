@@ -53,6 +53,7 @@ The server runs on Railway's free plan, at `https://realtime-production-67bb8097
 | Volume            | 500 MB at `/data`, where `DATABASE_PATH` (`/data/rooms.sqlite`) points                                                                         |
 | Region            | California (`sfo`)                                                                                                                             |
 | Domain            | Generated (`*.up.railway.app`); the port comes from `PORT`, which Railway sets                                                                 |
+| Allowed origins   | `ALLOWED_ORIGINS=https://afterglow.vatsalp2008.workers.dev`, the live site: browsers on other sites are refused                                |
 
 Rebuilding it from scratch, from the repository root, with the CLI logged in:
 
@@ -69,10 +70,9 @@ railway api 'mutation { serviceInstanceUpdate(serviceId: "<service id>", environ
   multiRegionConfig: { sfo: { numReplicas: 1 } } }) }'
 railway service source connect --repo vatsalp2008/Afterglow --branch main --service realtime
 railway domain --service realtime
+railway variable set ALLOWED_ORIGINS=https://afterglow.vatsalp2008.workers.dev --service realtime
 # "Wait for CI": find the trigger id with the deploymentTriggers query, then
 railway api 'mutation { deploymentTriggerUpdate(id: "<trigger id>", input: { checkSuites: true }) { checkSuites } }'
 ```
-
-Still to do: **`ALLOWED_ORIGINS`** is set once the studio has its public address (Phase 7). Until then, any origin may connect.
 
 Measured latency is in [docs/benchmarks.md](../../docs/benchmarks.md#room-sync-phase-6).

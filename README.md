@@ -8,6 +8,8 @@ _The landing page's hero: a scene drawn in the air with Afterglow, replayed live
 
 Video from your camera is processed on your device and never uploaded.
 
+**Try it:** [afterglow.vatsalp2008.workers.dev](https://afterglow.vatsalp2008.workers.dev), in Chrome or Edge with a webcam, or with a mouse or a touch screen. Refine is off on the live site for now.
+
 ## What it does
 
 - **Paint with your hands.** Pinch to draw and open your fingers to lift the pen. Both hands can draw at once. Bringing your hand closer makes the line brighter and thicker.
@@ -111,7 +113,8 @@ CI runs all of it on every push and pull request. It also:
 - checks the initial download budget;
 - runs the mouse, keyboard, and landing-page tests in Firefox and Edge;
 - runs Lighthouse on the landing page and the Filter Lab, against budgets ([results](docs/benchmarks.md#lighthouse-phase-7));
-- checks that the gesture state diagram matches the code.
+- checks that the gesture state diagram matches the code;
+- deploys main to Cloudflare once everything else passes. Each build goes up as a version with its own address, is checked there (pages, headers, Lighthouse), and only then goes live ([deployment](docs/deployment.md)).
 
 The tests include:
 
@@ -129,6 +132,7 @@ The tests include:
 - **Machine learning:** PyTorch for training, and ONNX with onnxruntime-web 1.30 in the browser, int8.
 - **Rooms:** Yjs 13.6 with Hocuspocus 4.9, and Node's built-in SQLite, deployed on Railway.
 - **Refine API:** Hono 4 and Zod 4, with Google Gemini.
+- **Hosting:** the site on Cloudflare Workers, as static files with a Content-Security-Policy; the rooms server on Railway ([deployment](docs/deployment.md)).
 - **Tests:** Vitest 5, Playwright 1.63, and pytest.
 
 ## Limitations
@@ -138,7 +142,7 @@ The tests include:
 - **Shape snapping and doodle accuracy are measured on small sets:**
   - **Snapping's thresholds** were chosen on the same 47 strokes they're scored on.
   - **The air-drawn doodle accuracy** rests on 36 doodles.
-- **Refine needs the network and a Gemini key,** and the same sketch can come back a little different each time.
+- **Refine needs the network and a Gemini key,** and the same sketch can come back a little different each time. It's off on the live site for now.
 - **Rooms:**
   - **Access:** anyone with a room's link can join; links are unguessable, but they're the only access control.
   - **Expiry:** rooms are kept for 30 days after their last change.
