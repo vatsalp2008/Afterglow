@@ -1,0 +1,110 @@
+.bench {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+  font-size: 14px;
+}
+
+/* The studio locks the page for its full-bleed canvas; this page scrolls. */
+:global(html),
+:global(body),
+:global(#root) {
+  overflow: auto;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--fog);
+  line-height: 1.6;
+}
+
+.back {
+  flex: none;
+  color: var(--paper);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 28px 0 8px;
+  padding: 16px 18px;
+}
+
+.status {
+  margin: 0;
+  color: var(--fog);
+  font-variant-numeric: tabular-nums;
+}
+
+.bench h2 {
+  margin: 36px 0 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 9px 14px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--fog);
+  font-weight: 500;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.limit {
+  color: var(--fog);
+}
+
+.ok {
+  color: #7dffb2;
+}
+
+.over {
+  color: var(--gel-magenta);
+  font-weight: 600;
+}
+
+.note {
+  max-width: 680px;
+  margin: 14px 0 0;
+  color: var(--fog);
+  line-height: 1.6;
+}
+
+.note code {
+  color: var(--paper);
+}

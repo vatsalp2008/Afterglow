@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 
 const BUDGET_BYTES = 250_000;
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const pages = ['index.html', 'lab/index.html'];
+const pages = ['index.html', 'lab/index.html', 'bench/index.html'];
 
 const kb = (bytes) => `${(bytes / 1000).toFixed(1)} KB`;
 let over = false;
