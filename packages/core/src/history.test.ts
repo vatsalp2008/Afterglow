@@ -77,4 +77,12 @@ describe('History', () => {
     expect(h.canRedo).toBe(false);
     expect(ids(h)).toEqual(['c']);
   });
+
+  it('can start with strokes and nothing to undo', () => {
+    const a = { id: 'a', brush: 'neon' as const, color: '#ffffff', size: 5, createdAt: 0, points: [] };
+    const h = new History([a]);
+    expect(h.strokes).toEqual([a]);
+    expect(h.canUndo).toBe(false);
+    expect(h.owns()).toBe(true);
+  });
 });

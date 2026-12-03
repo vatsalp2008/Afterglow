@@ -37,6 +37,11 @@ export class History implements StrokeStore {
   /** Increments on every change, so observers can skip work when nothing changed. */
   version = 0;
 
+  /** Starts with `strokes` and nothing to undo, as when leaving a room with its picture. */
+  constructor(strokes: readonly Stroke[] = []) {
+    this.items = [...strokes];
+  }
+
   get strokes(): readonly Stroke[] {
     return this.items;
   }
