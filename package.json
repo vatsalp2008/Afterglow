@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "turbo run dev --filter=@afterglow/web --filter=@afterglow/api",
+    "dev": "turbo run dev --filter=@afterglow/web --filter=@afterglow/api --filter=@afterglow/realtime",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
