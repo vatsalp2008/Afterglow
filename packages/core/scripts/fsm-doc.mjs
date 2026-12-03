@@ -40,7 +40,7 @@ Actions: **start** and **move** emit stroke events; **hold** keeps a sample back
 
 ## Tool gestures
 
-One state machine runs for all hands. Each frame, the hands are reduced to at most one candidate gesture: a held open palm (openMenu), a fist (pause), two fingers up (swipes for undo and redo), or both hands framing (refine). The input is **same** when it's the gesture already being held, on the same hands; **other** for a different one, or an open palm that moved or changed shape, which restarts the hold; **none** when there's no candidate for longer than \`gapMs\`; and **drawing** while any hand draws. \`holding\` is confirmed once the gesture's hold time has passed, and \`cooling\` once \`cooldownMs\` has.
+One state machine runs for all hands. Each frame, the hands are reduced to at most one candidate gesture: a held open palm (openMenu), a fist (pause), or both hands framing (refine). Two-finger swipes for undo and redo were removed (ADR 0017). The input is **same** when it's the gesture already being held, on the same hands; **other** for a different one, or an open palm that moved or changed shape, which restarts the hold; **none** when there's no candidate for longer than \`gapMs\`; and **drawing** while any hand draws. \`holding\` is confirmed once the gesture's hold time has passed, and \`cooling\` once \`cooldownMs\` has.
 
 \`\`\`mermaid
 ${toolFsmMermaid().trimEnd()}
@@ -52,7 +52,7 @@ Waiting self-loops are omitted from the diagram. The full table:
 | --- | --- | --- | --- | --- |
 ${toolRows.join('\n')}
 
-Actions: **begin** starts holding the frame's candidate; **activate** fires a held gesture (for two fingers up, it arms swipes instead); **track** fires undo or redo for each swipe while two fingers stay up; **cool** starts the cooldown once the pose ends; **clear** drops the candidate.
+Actions: **begin** starts holding the frame's candidate; **activate** fires a held gesture, once until its pose ends; **cool** starts the cooldown once the pose ends; **clear** drops the candidate.
 
 ## Gesture menu
 

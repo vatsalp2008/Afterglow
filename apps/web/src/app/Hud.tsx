@@ -46,8 +46,6 @@ function PinchBar({ hand, enter, exit }: { hand: HandStat; enter: number; exit: 
 const GESTURE_LABELS: Record<ToolGesture, string> = {
   openMenu: 'menu',
   pause: 'pause',
-  undo: 'undo',
-  redo: 'redo',
   refine: 'refine',
 };
 

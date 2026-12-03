@@ -61,9 +61,10 @@ function hand({ fingers, thumb, at = { x: 0.5, y: 0.7 }, fan = 0, mirror = false
   return local.map(([x, y]) => ({ x: 1 - (at.x + side * x * P), y: at.y - y * P, z: 0 }));
 }
 
-const POSES: Record<Exclude<HandPose, 'none'> | 'relaxed', HandSpec> = {
+const POSES: Record<Exclude<HandPose, 'none'> | 'relaxed' | 'twoFingers', HandSpec> = {
   openPalm: { fingers: [2, 2.1, 2, 1.9], thumb: 1, fan: 0.25 },
   fist: { fingers: [0.9, 0.8, 0.8, 0.8], thumb: 0.4 },
+  // Index and middle up: once the swipe pose, now no gesture (ADR 0017).
   twoFingers: { fingers: [2, 2.1, 0.9, 0.8], thumb: 0.4 },
   frameCorner: { fingers: [2, 0.9, 0.8, 0.8], thumb: 1 },
   // Open but not spread, as a hand hovers between strokes.
@@ -107,7 +108,7 @@ const frameOf = (t: number, lms: Vec3[][]): HandFrame => ({
 
 describe('handShape and classifyPose', () => {
   it.each(Object.entries(POSES))('recognizes %s', (pose, spec) => {
-    expect(classifyPose(handShape(hand(spec), 1))).toBe(pose === 'relaxed' ? 'none' : pose);
+    expect(classifyPose(handShape(hand(spec), 1))).toBe(pose === 'relaxed' || pose === 'twoFingers' ? 'none' : pose);
   });
 
   it('measures extension, thumb spread, and index rise', () => {
@@ -261,66 +262,12 @@ describe('held gestures', () => {
   });
 });
 
-describe('swipes', () => {
-  const vee = (x: number) => [hand({ ...POSES.twoFingers, at: { x, y: 0.7 } })];
-  /** Two fingers held at `from`, then moved to `to` over `ms`, then held. */
-  const swipe = (start: number, from: number, to: number, ms: number) => (t: number) =>
-    vee(from + (to - from) * Math.min(1, Math.max(0, (t - start) / ms)));
-
-  it('undoes on a swipe left and redoes on a swipe right', () => {
-    expect(names(run(new ToolGestureTracker(), 0, 1000, swipe(300, 0.7, 0.35, 300)))).toEqual(['undo']);
-    expect(names(run(new ToolGestureTracker(), 0, 1000, swipe(300, 0.35, 0.7, 300)))).toEqual(['redo']);
-  });
-
-  it('ignores the hand returning within a second', () => {
-    const tracker = new ToolGestureTracker();
-    const evs = [
-      ...run(tracker, 0, 800, swipe(300, 0.7, 0.35, 300)),
-      // Back to the right 300 ms after the swipe ends.
-      ...run(tracker, 800, 2000, swipe(900, 0.35, 0.7, 300)),
-    ];
-    expect(names(evs)).toEqual(['undo']);
-  });
-
-  it('counts an opposite swipe after a second as a new swipe', () => {
-    const tracker = new ToolGestureTracker();
-    const evs = [
-      ...run(tracker, 0, 800, swipe(300, 0.7, 0.35, 300)),
-      ...run(tracker, 800, 2600, swipe(1800, 0.35, 0.7, 300)),
-    ];
-    expect(names(evs)).toEqual(['undo', 'redo']);
-  });
-
-  it('repeats in the same direction after returning', () => {
-    const tracker = new ToolGestureTracker();
-    const evs = [
-      ...run(tracker, 0, 800, swipe(300, 0.7, 0.35, 300)),
-      ...run(tracker, 800, 1500, swipe(900, 0.35, 0.7, 400)),
-      ...run(tracker, 1500, 2300, swipe(1600, 0.7, 0.35, 300)),
-    ];
-    expect(names(evs)).toEqual(['undo', 'undo']);
-  });
-
-  it('ignores slow, short, or vertical moves', () => {
-    expect(run(new ToolGestureTracker(), 0, 4000, swipe(300, 0.7, 0.35, 3000))).toEqual([]);
-    expect(run(new ToolGestureTracker(), 0, 1000, swipe(300, 0.7, 0.6, 300))).toEqual([]);
-    const vertical = (t: number) => [
-      hand({
-        ...POSES.twoFingers,
-        at: {
-          x: 0.5 + Math.min(1, Math.max(0, (t - 300) / 300)) * 0.1,
-          y: 0.9 - Math.min(1, Math.max(0, (t - 300) / 300)) * 0.4,
-        },
-      }),
-    ];
-    expect(run(new ToolGestureTracker(), 0, 1000, vertical)).toEqual([]);
-  });
-
-  it('only swipes with two fingers up', () => {
-    const palm = (t: number) => [
-      hand({ ...POSES.relaxed, at: { x: 0.7 - Math.min(1, Math.max(0, (t - 300) / 300)) * 0.35, y: 0.7 } }),
-    ];
-    expect(run(new ToolGestureTracker(), 0, 1000, palm)).toEqual([]);
+describe('two fingers up', () => {
+  it('is no gesture, held still or swiped sideways (swipes were removed, ADR 0017)', () => {
+    const vee = (x: number) => [hand({ ...POSES.twoFingers, at: { x, y: 0.7 } })];
+    // Held, then swiped left and back, fast.
+    const swipe = (t: number) => vee(0.7 - 0.35 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 300) / 600))));
+    expect(run(new ToolGestureTracker(), 0, 1500, swipe)).toEqual([]);
   });
 });
 

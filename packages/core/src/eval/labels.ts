@@ -28,7 +28,7 @@ export interface FixtureLabel {
 
 export type FixtureLabels = Record<string, FixtureLabel>;
 
-const TOOL_GESTURES: readonly ToolGesture[] = ['openMenu', 'pause', 'undo', 'redo', 'refine'];
+const TOOL_GESTURES: readonly ToolGesture[] = ['openMenu', 'pause', 'refine'];
 
 export class LabelFormatError extends Error {
   override name = 'LabelFormatError';

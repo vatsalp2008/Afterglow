@@ -148,12 +148,6 @@ describe('tool gestures', () => {
     expect(level).toBeGreaterThan(size);
     expect(score.strokes).toBe(0);
   });
-
-  it.each(['12-swipes', '17-swipes-2'])('%s only undoes and redoes', (name) => {
-    const detected = detectedGestures(run(name).replay);
-    expect(detected.length).toBeGreaterThan(0);
-    expect(detected.every((d) => d.name === 'undo' || d.name === 'redo')).toBe(true);
-  });
 });
 
 // Known gaps. Each should pass one day; until then it's an expected failure.

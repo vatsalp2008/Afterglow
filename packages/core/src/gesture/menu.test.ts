@@ -315,8 +315,8 @@ describe('MenuController', () => {
 
   it('ignores other gestures, and gestures while it is already open', () => {
     const c = new MenuController();
-    const swipe: InputEvent = { type: 'gesture', t: 0, handKey: 'a', name: 'undo' };
-    expect(c.update(frameOf(0, []), SIZE, new Map(), [swipe], TREE, BOUNDS)).toEqual([]);
+    const pause: InputEvent = { type: 'gesture', t: 0, handKey: 'a', name: 'pause' };
+    expect(c.update(frameOf(0, []), SIZE, new Map(), [pause], TREE, BOUNDS)).toEqual([]);
     c.update(
       frameOf(0, [['a', handAt({ x: 0.5, y: 0.5 })]]),
       SIZE,

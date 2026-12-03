@@ -2,14 +2,15 @@
 //
 //   open palm, fingers spread, held still 400 ms   -> openMenu
 //   fist held 300 ms                                -> pause (the studio toggles it)
-//   two fingers up, swiped left or right            -> undo or redo
 //   both hands framing, thumbs together, 500 ms     -> refine
+//
+// Two-finger swipes for undo and redo were removed (ADR 0017): undo and redo are in the
+// gesture menu and on the keyboard.
 //
 // One state machine covers all of them, driven by an explicit transition table
 // (TOOL_TRANSITIONS) like the pen's. Each frame the hands are reduced to at most one
 // candidate gesture. "holding" waits out the hold time, "active" is a fired gesture
-// whose pose is still held (a held pose fires once; swipes fire while it's active),
-// and "cooling" blocks everything for a moment after the pose ends, so the hand
+// whose pose is still held (a held pose fires once), and "cooling" blocks everything for a moment after the pose ends, so the hand
 // relaxing out of one gesture doesn't trigger another. Nothing fires while any hand
 // is drawing. Thresholds were measured on fixtures 10 to 13 (ADR 0006).
 
@@ -17,7 +18,7 @@ import type { HandFrame, HandKey, InputEvent, Vec3 } from '../types.ts';
 import { dist, extension, toUnits } from './geometry.ts';
 import type { PenStatus } from './pinch.ts';
 
-export type HandPose = 'openPalm' | 'fist' | 'twoFingers' | 'frameCorner' | 'none';
+export type HandPose = 'openPalm' | 'fist' | 'frameCorner' | 'none';
 
 export interface ToolGestureConfig {
   /** A finger is extended at or above this extension (see `extension`)... */
@@ -41,8 +42,6 @@ export interface ToolGestureConfig {
   openMenuMs: number;
   pauseMs: number;
   refineMs: number;
-  /** Two fingers must be up this long before a swipe counts. */
-  swipeArmMs: number;
   /**
    * A held open palm must stay within this many palm lengths of where the hold began, and
    * its thumb-to-index distance within stillShape palm lengths: a hand opening on its way
@@ -50,13 +49,6 @@ export interface ToolGestureConfig {
    */
   stillPalms: number;
   stillShape: number;
-  /** Swipe: horizontal travel in palm lengths, reached within swipeMaxMs of starting to move. */
-  swipePalms: number;
-  swipeMaxMs: number;
-  /** Speed in palm lengths per second above which the hand counts as moving. */
-  moveSpeed: number;
-  /** A move the opposite way that starts within this long after a swipe ends is the hand returning. */
-  returnMs: number;
   /** A pose missing for up to this long (misread frames) still counts as held. */
   gapMs: number;
   /** After a gesture's pose ends, nothing new starts for this long. */
@@ -80,13 +72,8 @@ export const DEFAULT_TOOL_GESTURES: ToolGestureConfig = {
   openMenuMs: 400,
   pauseMs: 300,
   refineMs: 500,
-  swipeArmMs: 100,
   stillPalms: 0.3,
   stillShape: 0.2,
-  swipePalms: 1.5,
-  swipeMaxMs: 500,
-  moveSpeed: 1.5,
-  returnMs: 1000,
   gapMs: 100,
   cooldownMs: 800,
   maxOutside: 2,
@@ -133,7 +120,6 @@ export function classifyPose(s: HandShape, c: ToolGestureConfig = DEFAULT_TOOL_G
     return 'openPalm';
   }
   if (s.index < c.fistIndex && others.every(curl)) return 'fist';
-  if (ext(s.index) && ext(s.middle) && curl(s.ring) && curl(s.little)) return 'twoFingers';
   if (ext(s.index) && others.every(curl) && s.thumbSpread >= c.frameThumbSpread && s.indexRise >= c.frameIndexRise) {
     return 'frameCorner';
   }
@@ -153,7 +139,6 @@ export type ToolInput = 'same' | 'other' | 'none' | 'drawing';
 export type ToolAction =
   | 'begin' // start holding the frame's candidate
   | 'activate' // the hold is complete: a held pose fires its gesture
-  | 'track' // the pose is still held: swipes fire from here
   | 'cool' // the pose ended: start the cooldown
   | 'clear'; // forget the candidate
 
@@ -178,7 +163,7 @@ export const TOOL_TRANSITIONS: readonly ToolTransition[] = [
   { from: 'holding', input: 'none', to: 'ready', actions: ['clear'] },
   { from: 'holding', input: 'drawing', to: 'ready', actions: ['clear'] },
 
-  { from: 'active', input: 'same', to: 'active', actions: ['track'] },
+  { from: 'active', input: 'same', to: 'active', actions: [] },
   { from: 'active', input: 'other', to: 'cooling', actions: ['cool'] },
   { from: 'active', input: 'none', to: 'cooling', actions: ['cool'] },
   { from: 'active', input: 'drawing', to: 'ready', actions: ['clear'] },
@@ -214,7 +199,7 @@ export function toolFsmMermaid(): string {
 
 // ---- recognizer ----------------------------------------------------------------
 
-type CandidateKind = 'openMenu' | 'pause' | 'refine' | 'swipe';
+type CandidateKind = 'openMenu' | 'pause' | 'refine';
 
 interface Candidate {
   kind: CandidateKind;
@@ -234,15 +219,8 @@ interface Current extends Candidate {
   anchor: { x: number; y: number; opening: number };
 }
 
-interface Move {
-  dir: -1 | 1;
-  start: { t: number; x: number; y: number };
-  fired: boolean;
-  isReturn: boolean;
-}
-
 // Priority when several candidates are present and none is already being held.
-const PRIORITY: readonly CandidateKind[] = ['refine', 'pause', 'openMenu', 'swipe'];
+const PRIORITY: readonly CandidateKind[] = ['refine', 'pause', 'openMenu'];
 
 const sameHands = (a: readonly HandKey[], b: readonly HandKey[]) =>
   a.length === b.length && a.every((k, i) => k === b[i]);
@@ -252,10 +230,6 @@ export class ToolGestureTracker {
   private state: ToolFsmState = 'ready';
   private current: Current | null = null;
   private coolSince = 0;
-  // Swipe tracking while two fingers are held.
-  private prev: { t: number; x: number; y: number } | null = null;
-  private move: Move | null = null;
-  private lastSwipe: { dir: -1 | 1; end: number | null } | null = null;
 
   constructor(config: ToolGestureConfig = DEFAULT_TOOL_GESTURES) {
     this.config = config;
@@ -288,23 +262,17 @@ export class ToolGestureTracker {
               lastSeen: t,
               anchor: { ...candidate.center, opening: candidate.opening },
             };
-            this.prev = null;
-            this.move = null;
-            this.lastSwipe = null;
           }
           break;
         case 'activate': {
           const c = this.current;
-          if (c && c.kind !== 'swipe') {
+          if (c) {
             // Candidate centers are in view units scaled by the aspect in x.
             const at = { x: c.center.x / aspect, y: c.center.y };
             events.push({ type: 'gesture', t, handKey: c.hands[0]!, name: c.kind, at, palm: c.palm });
           }
           break;
         }
-        case 'track':
-          if (this.current?.kind === 'swipe' && candidate) this.trackSwipe(candidate, t, events);
-          break;
         case 'cool':
           this.coolSince = this.current?.lastSeen ?? t;
           this.current = null;
@@ -331,9 +299,6 @@ export class ToolGestureTracker {
   latch(frame: HandFrame, aspect: number): void {
     const t = frame.captureTime;
     const held = this.classify(this.candidates(frame, aspect), t).candidate;
-    this.prev = null;
-    this.move = null;
-    this.lastSwipe = null;
     if (held) {
       this.current = { ...held, since: t, lastSeen: t, anchor: { ...held.center, opening: held.opening } };
       this.state = 'active';
@@ -347,9 +312,6 @@ export class ToolGestureTracker {
   reset(): void {
     this.state = 'ready';
     this.current = null;
-    this.prev = null;
-    this.move = null;
-    this.lastSwipe = null;
   }
 
   private confirmed(t: number): boolean {
@@ -360,7 +322,7 @@ export class ToolGestureTracker {
 
   private holdMs(kind: CandidateKind): number {
     const c = this.config;
-    return { openMenu: c.openMenuMs, pause: c.pauseMs, refine: c.refineMs, swipe: c.swipeArmMs }[kind];
+    return { openMenu: c.openMenuMs, pause: c.pauseMs, refine: c.refineMs }[kind];
   }
 
   /** Relates this frame's candidates to the current one, tolerating brief misreads. */
@@ -426,48 +388,11 @@ export class ToolGestureTracker {
     const kinds: Partial<Record<HandPose, CandidateKind>> = {
       openPalm: 'openMenu',
       fist: 'pause',
-      twoFingers: 'swipe',
     };
     for (const h of hands) {
       const kind = kinds[h.pose];
       if (kind) out.push({ kind, hands: [h.key], center: h.center, palm: h.palm, opening: h.opening });
     }
     return out;
-  }
-
-  /**
-   * Splits the two-finger hand's horizontal motion into moves and fires one gesture per
-   * swipe: left (in the mirrored view, the user's left) is undo, right is redo.
-   */
-  private trackSwipe(c: Candidate, t: number, events: InputEvent[]): void {
-    const cfg = this.config;
-    const prev = this.prev;
-    const here = { t, x: c.center.x, y: c.center.y };
-    this.prev = here;
-    if (!prev || t <= prev.t) return;
-    const speed = ((here.x - prev.x) / c.palm / (t - prev.t)) * 1000;
-    const moving = Math.abs(speed) > cfg.moveSpeed;
-    const dir: -1 | 1 = speed < 0 ? -1 : 1;
-    if (this.move && (!moving || this.move.dir !== dir)) {
-      if (this.move.fired && this.lastSwipe) this.lastSwipe.end = prev.t;
-      this.move = null;
-    }
-    if (!moving) return;
-    if (!this.move) {
-      const returning =
-        this.lastSwipe !== null &&
-        this.lastSwipe.dir !== dir &&
-        (this.lastSwipe.end === null || prev.t < this.lastSwipe.end + cfg.returnMs);
-      this.move = { dir, start: prev, fired: false, isReturn: returning };
-    }
-    const m = this.move;
-    const dx = here.x - m.start.x;
-    const dy = here.y - m.start.y;
-    if (m.fired || m.isReturn || t - m.start.t > cfg.swipeMaxMs) return;
-    if (Math.abs(dx) >= cfg.swipePalms * c.palm && Math.abs(dx) >= 2 * Math.abs(dy)) {
-      m.fired = true;
-      this.lastSwipe = { dir, end: null };
-      events.push({ type: 'gesture', t, handKey: c.hands[0]!, name: dir < 0 ? 'undo' : 'redo' });
-    }
   }
 }

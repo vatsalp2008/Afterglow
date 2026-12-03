@@ -105,7 +105,7 @@ describe('stroke metrics', () => {
 });
 
 describe('scoreGestures', () => {
-  const gesture = (t: number, name: 'undo' | 'redo' | 'pause'): InputEvent => ({
+  const gesture = (t: number, name: 'openMenu' | 'refine' | 'pause'): InputEvent => ({
     type: 'gesture',
     t,
     handKey: 'hand-1',
@@ -113,16 +113,19 @@ describe('scoreGestures', () => {
   });
 
   it('matches expected gestures within their windows and counts the rest as false triggers', () => {
-    const r = replay([], [gesture(100, 'pause'), gesture(900, 'undo'), gesture(950, 'undo'), gesture(2000, 'redo')]);
+    const r = replay(
+      [],
+      [gesture(100, 'pause'), gesture(900, 'openMenu'), gesture(950, 'openMenu'), gesture(2000, 'refine')],
+    );
     const s = scoreGestures(r, [
       { name: 'pause', at: [0, 500] },
-      { name: 'undo', at: [800, 1200] },
-      { name: 'redo', at: [800, 1200] },
+      { name: 'openMenu', at: [800, 1200] },
+      { name: 'refine', at: [800, 1200] },
     ]);
     expect(s).toMatchObject({ expected: 3, matched: 2 });
     expect(s.falseTriggers).toEqual([
-      { name: 'undo', t: 950 },
-      { name: 'redo', t: 2000 },
+      { name: 'openMenu', t: 950 },
+      { name: 'refine', t: 2000 },
     ]);
   });
 
@@ -189,7 +192,7 @@ describe('parseLabels', () => {
     [{ a: { strokes: 0, pinched: [], still: [1], source: 's' } }, 'a.still'],
     [{ a: { strokes: 0, pinched: [], gestures: {}, source: 's' } }, 'a.gestures'],
     [{ a: { strokes: 0, pinched: [], gestures: [{ name: 'wave', at: [0, 1] }], source: 's' } }, 'a.gestures[0].name'],
-    [{ a: { strokes: 0, pinched: [], gestures: [{ name: 'undo', at: [2, 1] }], source: 's' } }, 'a.gestures[0].at'],
+    [{ a: { strokes: 0, pinched: [], gestures: [{ name: 'pause', at: [2, 1] }], source: 's' } }, 'a.gestures[0].at'],
     [{ a: { strokes: 0, pinched: [], gestures: [3], source: 's' } }, 'a.gestures[0]'],
   ])('rejects %j', (raw, message) => {
     expect(() => parseLabels(raw)).toThrow(LabelFormatError);

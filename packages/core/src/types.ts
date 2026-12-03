@@ -50,7 +50,7 @@ export interface PenSample {
 }
 
 /** Commands made with a hand pose instead of drawing (gesture/tools.ts). */
-export type ToolGesture = 'openMenu' | 'pause' | 'undo' | 'redo' | 'refine';
+export type ToolGesture = 'openMenu' | 'pause' | 'refine';
 
 export type InputEvent =
   | { type: 'strokeStart'; t: number; handKey: HandKey; p: PenSample }

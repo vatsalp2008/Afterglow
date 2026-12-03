@@ -108,8 +108,8 @@
   "12-swipes": {
     "strokes": 0,
     "pinched": [],
-    "source": "Two-finger swipes, 3 left then 3 right; the hand is detected in 65% of frames. Never pinched: the pen should stay up for the whole recording. Gestures not labeled: the hand moves left, right, left, right, left, right, left at the same speed each way, and which moves were swipes and which were returns isn't known.",
-    "gestures": null
+    "source": "Two-finger swipes, 3 left then 3 right; the hand is detected in 65% of frames. Never pinched: the pen should stay up for the whole recording. The hand moves left, right, left, right, left, right, left at the same speed each way. Swipes were removed (ADR 0017), so no tool gesture should fire: two fingers moving sideways is now nothing.",
+    "gestures": []
   },
   "13-frame": {
     "strokes": 0,
@@ -164,8 +164,8 @@
   "17-swipes-2": {
     "strokes": 0,
     "pinched": [],
-    "source": "Two-finger swipes, asked for as 3 left then 3 right, each followed by bringing the hand back. Never pinched: the pen should stay up for the whole recording. Gestures not labeled: the hand moves left (about 1.9-2.4 s), right (2.9-3.3 s), right (4.0-4.5 s), left (4.9-5.4 s), right (8.0-8.5 s), left (9.0-9.5 s), right (10.1-10.6 s), left (11.5-12.0 s), right (12.5-13.1 s), and left (14.7-15.5 s), all at similar speeds. The hand also winds up the other way before some swipes, so which moves were swipes isn't known.",
-    "gestures": null
+    "source": "Two-finger swipes, asked for as 3 left then 3 right, each followed by bringing the hand back. Never pinched: the pen should stay up for the whole recording. The hand moves left (about 1.9-2.4 s), right (2.9-3.3 s), right (4.0-4.5 s), left (4.9-5.4 s), right (8.0-8.5 s), left (9.0-9.5 s), right (10.1-10.6 s), left (11.5-12.0 s), right (12.5-13.1 s), and left (14.7-15.5 s), all at similar speeds, winding up the other way before some swipes. Swipes were removed (ADR 0017), so no tool gesture should fire: two fingers moving sideways is now nothing.",
+    "gestures": []
   },
   "18-menu-select": {
     "strokes": 0,

@@ -9,7 +9,6 @@ const GESTURES: ReadonlyArray<[string, string]> = [
   ['Hold up an open hand, fingers spread', 'Open the menu'],
   ['In the menu, point your palm at an item and pinch', 'Choose it'],
   ['Make a fist', 'Pause or resume drawing, or close the menu'],
-  ['Two fingers up, swipe left or right', 'Undo or redo'],
   ['Pinch a guess like “Looks like a cat?”', 'Name the drawing'],
   ['Both hands: thumbs touching, index fingers up, like a frame', 'Refine the drawing'],
 ];

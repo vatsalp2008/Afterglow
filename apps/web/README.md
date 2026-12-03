@@ -18,7 +18,7 @@ Open the URL Vite prints in Chrome or Edge. The first camera start downloads the
 1. **Start painting** and allow the camera. Hold a hand up, then pinch your thumb and index finger together to draw, and open them to lift the pen. Both hands can draw at once.
 2. Move your hand closer to the camera while drawing: the line gets thicker and brighter.
 3. Hold up an open hand, fingers spread, to open the **gesture menu** around it. Point your palm at an item and pinch to choose it: brushes, colors, sizes, the eraser, undo and redo, clear, and More (fade, darkroom, replay, save, help).
-4. Make a **fist** to pause drawing. Swipe **two fingers** left or right to undo or redo.
+4. Make a **fist** to pause drawing. Undo and redo are in the menu, and on Z and Shift+Z.
 5. Try the **ribbon** brush: a broad pen nib that twists as you turn your hand. **Sparks** throws off steel-wool particles.
 6. Save from More, then Save, in the menu, or from the dock: a long-exposure **image**, a **vector image** (SVG), a **drawing file** you can open again later (drop it on the page), or a **timelapse video**.
 7. Press **H** for live stats: tracking and render FPS, latency, the pinch ratio against its thresholds, and the filter's settings.

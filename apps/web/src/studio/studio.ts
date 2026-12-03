@@ -1150,14 +1150,6 @@ export class Studio {
       if (ev.type !== 'gesture' || this.replay || this.mode !== 'studio') continue;
       countGesture(ev.name);
       switch (ev.name) {
-        case 'undo':
-          this.undo();
-          showToast('Undo');
-          break;
-        case 'redo':
-          this.redo();
-          showToast('Redo');
-          break;
         case 'pause':
           this.togglePause();
           break;
