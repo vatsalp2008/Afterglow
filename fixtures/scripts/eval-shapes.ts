@@ -51,10 +51,12 @@ function report(score: ShapeScore, title: string): void {
 
 if (args.has('--tune')) {
   const grid: Array<Partial<SnapConfig>> = [];
-  for (const minScore of [0.74, 0.77, 0.8, 0.83, 0.86])
-    for (const ellipseResidual of [0.09, 0.12, 0.15])
-      for (const closeGap of [0.15, 0.2, 0.25, 0.3])
-        for (const straightness of [0.93, 0.95, 0.97]) grid.push({ minScore, ellipseResidual, closeGap, straightness });
+  for (const minScore of [0.74, 0.77, 0.8, 0.83])
+    for (const ellipseResidual of [0.08, 0.1, 0.12])
+      for (const roundness of [0.7, 0.75, 0.8, 0.85])
+        for (const closeGap of [0.15, 0.2, 0.25, 0.3])
+          for (const straightness of [0.75, 0.8, 0.85, 0.9, 0.95])
+            grid.push({ minScore, ellipseResidual, roundness, closeGap, straightness });
   const results = grid
     .map((patch) => ({ patch, score: scoreShapes(items, { ...DEFAULT_SNAP, ...patch }) }))
     .filter((r) => r.score.falseSnaps <= MAX_FALSE_SNAPS)
