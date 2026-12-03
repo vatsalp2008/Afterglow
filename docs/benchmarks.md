@@ -262,6 +262,39 @@ Jitter is measured on `01-still-hand` while it's held still (2.5–9.9 s): RMS o
 - **A constant-velocity Kalman fits hand motion poorly.** Smoothing comparably costs 115–145 ms, and it overshoots a sudden stop by 27%. This is shown in its unit tests.
 - **The first version of this metric was misleading.** It included the hand entering the frame, which showed smoothing as _adding_ jitter. Restricting it to the labeled still stretch fixed that.
 
+## Shape snapping on air-drawn shapes (Phase 5)
+
+These results set the thresholds in [ADR 0014](adr/0014-shape-snapping.md), which has the full table and the reasons for each change.
+
+**Reproduce:** `pnpm --filter @afterglow/fixtures eval:shapes` prints the scoreboard. `--tune` sweeps the thresholds. `fixtures/src/shapes.test.ts` locks the result in CI.
+
+**Data:** [`fixtures/shapes`](../fixtures/shapes), recorded with `?record=shapes` by one person (`p1`) in Safari 26.6 on the M3 Pro's built-in camera. It holds 35 shapes (six each of line, circle, ellipse, triangle, and one-stroke arrow, and five rectangles) and 12 loose strokes that must not snap.
+
+| Thresholds                       | Shapes snapped right | Snapped as the wrong shape | Loose strokes snapped |
+| -------------------------------- | -------------------- | -------------------------- | --------------------- |
+| First, set on synthetic strokes  | 51% (18 of 35)       | 5 of 35                    | 0 of 12               |
+| Current, set on these recordings | **80%** (28 of 35)   | **1 of 35**                | **0 of 12**           |
+
+- **Recall by shape:** rectangles 5 of 5; lines, circles, ellipses, and triangles 5 of 6 each; arrows 3 of 6.
+- **The current numbers are scored on the same strokes the thresholds were chosen on,** so they're optimistic. A second person's set is the real test.
+
+## Doodle model (Phase 5)
+
+The full report is [`ml/REPORT.md`](../ml/REPORT.md), and the decisions are in [ADR 0015](adr/0015-doodle-model.md).
+
+**Reproduce:** `uv run afterglow-ml evaluate` in `ml/`, which writes [`ml/report/results.json`](../ml/report/results.json).
+
+| Drawings                        | Model               | Top-1      | Top-3 | Guess shown and right | Guess shown and wrong |
+| ------------------------------- | ------------------- | ---------- | ----- | --------------------- | --------------------- |
+| Quick, Draw! test split, 80,000 | Augmented (shipped) | 94.6%      | 98.7% | 90.8%                 | 2.2%                  |
+| Air-drawn, 36, by `p1`          | Augmented (shipped) | 94.4% (34) | 100%  | 94.4% (34)            | 0% (0)                |
+| Quick, Draw! test split, 80,000 | Plain               | 95.7%      | 99.0% | 92.2%                 | 1.8%                  |
+| Air-drawn, 36, by `p1`          | Plain               | 94.4% (34) | 100%  | 83.3% (30)            | 5.6% (2)              |
+
+- **"Shown"** means the model's probability was at least 0.55, the point where the studio shows its guess.
+- **Inference** takes about 0.04 ms per drawing on the M3 Pro's CPU.
+- **Small sample:** 36 doodles from one person give a 95% confidence interval of about 82% to 98% around 94.4%.
+
 ## Refine (Phase 5)
 
 These results back [ADR 0016](adr/0016-refine.md).
