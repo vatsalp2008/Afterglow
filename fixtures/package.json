@@ -11,7 +11,8 @@
     "test": "vitest run",
     "eval": "node scripts/eval.ts",
     "tune": "node scripts/eval.ts --tune",
-    "eval:shapes": "node scripts/eval-shapes.ts"
+    "eval:shapes": "node scripts/eval-shapes.ts",
+    "bench": "node scripts/bench.ts"
   },
   "dependencies": {
     "@afterglow/core": "workspace:*"

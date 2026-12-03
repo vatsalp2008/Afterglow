@@ -1,0 +1,8 @@
+{
+  "frameMsP95": 0.25,
+  "jitterPx": 0.25,
+  "lagMs": 25,
+  "meanF1": 0.84,
+  "brokenPerMinute": 1.5,
+  "falseTriggers": 1
+}
