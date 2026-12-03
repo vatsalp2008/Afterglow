@@ -77,11 +77,11 @@ One person (`p1`) recorded the 48 prompts: 35 shapes and 12 loose strokes. One p
 
 What the recordings showed, and what changed:
 
-- **Lines hook at their ends,** where the pinch starts and stops. Their chord was only 81–94% of their length, though a line fitted them within 1–2%. The one loose stroke as straight as that, a short wavy line, fits a line only within 4.9%, so the fit separates them and the chord rule could relax from 95% to 80%.
+- **Lines hook at their ends,** where the pinch starts and stops. The five that missed had a chord only 81–94% of their length, though four of them fit a line within 1–2%. The fifth fits within 4.1%, and still doesn't snap. The one loose stroke as straight as that, a short wavy line, fits a line only within 4.9%, so the fit separates them and the chord rule could relax from 95% to 80%.
 - **Air-drawn circles are squashed:** minor over major axis from 0.62 to 0.90. The ellipses drawn ("an oval, wider than it is tall") were 0.46 to 0.72, so the circle threshold moved from 0.85 to 0.75.
 - **A rounded rectangle passed as an ellipse** at the 12% ellipse error. Rectangles fit an ellipse no better than 10.8%, and circles and ellipses within 9.1%, so the limit is now 10%.
 - **Two rectangles had a fifth "corner"** turning 162° and 179°, where the hand doubled back at the start. Such turns are no longer corners.
-- **Arrowheads drawn in the air are big:** barbs reach 56–69% of the shaft. Two arrows failed only because the head limit was 60% of the shaft, and the shaft at least 35% of the stroke. These are now 80% and 28%, sized together: a shaft with two 80% barbs drawn out and back is about 28% of the stroke.
+- **Arrowheads drawn in the air are big:** the head reaches 58–69% of the shaft's length from the tip. One arrow failed only because its head reached 61%, over the 60% limit. The limit is now 80%. The shaft's minimum share of the stroke moved with it, from 35% to 28%: a shaft with two barbs of 80%, drawn out and back, is about 29% of the stroke.
 - **The arrows still missed:**
   - one was drawn in two strokes;
   - one doubled back along its own shaft;
