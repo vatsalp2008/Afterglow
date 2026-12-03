@@ -71,6 +71,14 @@ The site is static. Vite builds three pages: the studio, the Filter Lab, and the
 - **The e2e suite** passes under the policy: 27 tests in Chrome, including real hand tracking in a worker with the model from Google's storage, plus Firefox's smoke set.
 - **The policy test fails** when a script is injected inline (`script-src-elem`).
 - **Lighthouse on the build** is unchanged.
+- **On Cloudflare** (2026-12-03):
+  - **The first deploy** went live directly, as Cloudflare requires, then passed the deploy's checks and Lighthouse's budgets at the live address. Both pages scored 100 on accessibility, best practices, and SEO; on performance, the landing page scored 75 and the Filter Lab 100 ([benchmarks](../benchmarks.md#lighthouse-phase-7)).
+  - **The live site answers as the local runtime did:** the pages, the `/lab` redirect, room links, 404s, and every header, with no noindex.
+  - **The second deploy stopped before going live.** Cloudflare marks a version's own address noindex, and Lighthouse's crawlability audit failed it: SEO scored 63, with every other SEO audit passing. Crawlability is now left out at version addresses only.
+  - **The third deploy went through every step:** uploaded, checked at its own address with Lighthouse, made live, then seen serving at the live address.
+  - **The rooms server, with `ALLOWED_ORIGINS` set:** a WebSocket upgrade from the live site succeeds (101). One from another site, or from localhost, gets 403.
+  - **Two browsers painted together on the live site,** through the Railway server, with no console errors.
+  - **Hand tracking on the live site:** Chrome's fake camera played a recorded hand. The studio found it in its worker, on the GPU, about 11 s after the page opened, including the model's download, with no errors in the page or the worker.
 
 ## Alternatives considered
 

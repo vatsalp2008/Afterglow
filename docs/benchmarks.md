@@ -446,7 +446,7 @@ The brief's bar: no console errors and no GPU leaks after 10 minutes of painting
 **Method:**
 
 - Lighthouse 13.6, through Lighthouse CI 0.16.1, with the desktop preset: Afterglow is made for laptops and desktops.
-- The production build, served locally, with 3 runs per page. The median run is reported.
+- The production build, served locally, with 3 runs per page. The median run is reported. Every deploy runs the same audit on the site at Cloudflare (below).
 - Chrome renders WebGL in software (SwiftShader), because CI machines have no GPU.
 
 **Results** (CI: GitHub's Ubuntu 24.04 runner, Chrome 158, 2026-12-03, the median run):
@@ -460,9 +460,20 @@ The brief's bar: no console errors and no GPU leaks after 10 minutes of painting
 - **With a GPU,** on the M3 Pro laptop (the same build, without the SwiftShader flags), the landing page scored 100 in 3 runs of 3, with no blocking time. First paint came at 0.24–0.37 s.
 - **The hero's start is marked** (`hero-start`). In CI's median run, it started 0.45 s after navigation; on the laptop's GPU, after 0.10–0.13 s. A missing mark means the renderer or the hero didn't run, and that fails the job. Without it, a browser that fell back to the "can't run the light renderer" message would score better, not worse.
 
+**On the live site** (Cloudflare, audited from CI's runner, 2026-12-03, the median run). Each deploy audits its version at that version's own address, with the same budgets, before it goes live ([ADR 0019](adr/0019-hosting.md)). The first deploy, which Cloudflare requires to go live directly, was audited once live:
+
+| Page                 | Performance | Accessibility | Best practices | SEO | First paint | Largest paint | Layout shift | Blocking time |
+| -------------------- | ----------- | ------------- | -------------- | --- | ----------- | ------------- | ------------ | ------------- |
+| Landing page (`/`)   | 75          | 100           | 100            | 100 | 0.26 s      | 0.26 s        | 0            | 649 ms        |
+| Filter Lab (`/lab/`) | 100         | 100           | 100            | 100 | 0.27 s      | 0.27 s        | 0.047        | 2 ms          |
+
+- **Best practices stays at 100 with the live site's headers,** its Content-Security-Policy included.
+- **The hero started 0.76 s after navigation.**
+
 **Budgets** (each fails CI):
 
 - **Every page:** accessibility, best practices, and SEO at 100. First paint within 1.8 s, the largest paint within 2.5 s, and layout shift under 0.1: Google's "good" thresholds.
+- **At a deploy's version address,** which Cloudflare marks noindex, SEO's crawlability audit is left out, and every other SEO audit must pass.
 - **The landing page:** performance at least 60, and the hero starting within 2 s.
 - **The Filter Lab:** performance at least 90.
 
@@ -471,4 +482,4 @@ The brief's bar: no console errors and no GPU leaks after 10 minutes of painting
 **What these numbers don't cover:**
 
 - **Phones:** the mobile preset, with a slowed phone CPU and network, isn't run.
-- **The deployed site:** these runs serve the build locally. The brief asks for Lighthouse CI on deployed previews too, which waits on choosing a host for the website.
+- **The camera:** Lighthouse loads the landing page and the Filter Lab. Starting the camera downloads the 8 MB hand model, which these runs don't measure.
