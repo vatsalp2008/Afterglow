@@ -1,6 +1,6 @@
 // Orchestrates the real-time pipeline, entirely outside React:
 //   tracker -> LandmarkFilter -> PinchTracker -> StrokeBuilder -> History -> LightRenderer
-// Pointer input and the intro demo pen feed the same StrokeBuilder path.
+// Pointer input feeds the same StrokeBuilder path as the hands.
 // Cursors and the skeleton overlay are written to the DOM directly each frame.
 
 import {
@@ -36,6 +36,7 @@ import {
   visibleCanvasRect,
   type BuildResult,
   type CoverFit,
+  type Drawing,
   type FrameSize,
   type HandFrame,
   type InputEvent,
@@ -69,7 +70,7 @@ import {
 import { ERASER_RADII, SIZES } from '../app/brushes';
 import { menuTree, runByGesture } from '../app/commands';
 import { showToast, useStudioStore, type StartError, type StudioState } from '../app/store';
-import { DemoPen } from './demoPen';
+import { HERO_FADE_MS, HERO_HOLD_MS, heroExposure, heroTimeline, loadHero, placeHero } from './hero';
 import { DoodleModel } from './doodleModel';
 import { me, newRoomId } from './identity';
 import type { RoomSession } from './room';
@@ -89,7 +90,6 @@ import { median, summarizeScene, type FrameSamples, type RenderBenchResult } fro
 import { BenchCollector, type BlockSummary } from './trackerBench';
 
 const FADE_TAU_MS = 2600;
-const INTRO_FADE_TAU_MS = 1300;
 const WASM_BASE_PATH = `${import.meta.env.BASE_URL}mediapipe`;
 
 export interface StudioElements {
@@ -213,9 +213,9 @@ export class Studio {
   private mode: 'intro' | 'studio' = 'intro';
   private reducedMotion = useStudioStore.getState().reducedMotion;
 
-  private demo: DemoPen | null = null;
-  private demoBuilder = new StrokeBuilder(newId);
-  private demoStrokes: Stroke[] = [];
+  /** The intro's hero drawing (./hero), once loaded, and its loop while it plays. */
+  private heroDrawing: Drawing | null = null;
+  private hero: { timeline: Timeline; startedAt: number; heads: Map<string, number>; fading: boolean } | null = null;
 
   private liveDirty = true;
   private syncedVersion = -1;
@@ -291,13 +291,11 @@ export class Studio {
     this.renderer.setGrain(1, !this.reducedMotion);
     this.resize();
 
-    if (this.reducedMotion) {
-      this.renderer.setFadeTau(0);
-      this.drawStaticDemo();
-    } else {
-      this.renderer.setFadeTau(INTRO_FADE_TAU_MS);
-      this.demo = new DemoPen(this.now() + 500);
-    }
+    this.renderer.setFadeTau(0);
+    void loadHero().then((drawing) => {
+      this.heroDrawing = drawing;
+      this.startHero();
+    });
 
     const listen = <K extends keyof HTMLElementEventMap>(
       target: HTMLElement | Window,
@@ -704,9 +702,9 @@ export class Studio {
 
   private enterStudio(): void {
     this.mode = 'studio';
-    this.demo = null;
-    this.demoStrokes = [];
-    this.demoBuilder.finishAll();
+    this.hero = null;
+    this.renderer.setStrokes([]);
+    this.renderer.setLive([]);
     this.renderer.sparks.clear();
     this.resize();
 
@@ -1606,7 +1604,7 @@ export class Studio {
     const now = this.now();
     let fadeNow = now;
 
-    if (this.demo) this.runDemo(now);
+    if (this.hero) fadeNow = this.updateHero(now);
     if (this.room && this.room.tick(now, this.builder.activeStrokes(), this.myCursors())) {
       this.remoteLive = this.room.remoteLive();
       this.liveDirty = true;
@@ -1625,11 +1623,8 @@ export class Studio {
       }
       if (this.liveDirty) {
         this.liveDirty = false;
-        this.renderer.setLive(
-          this.mode === 'intro'
-            ? this.demoBuilder.activeStrokes()
-            : [...this.builder.activeStrokes(), ...this.remoteLive],
-        );
+        // In the intro, the hero owns the live layer.
+        if (this.mode === 'studio') this.renderer.setLive([...this.builder.activeStrokes(), ...this.remoteLive]);
       }
       this.checkDoodle(now);
     }
@@ -1656,30 +1651,55 @@ export class Studio {
     }
   };
 
-  private runDemo(now: number): void {
-    const demo = this.demo;
-    if (!demo) return;
-    const fig = demo.figure;
-    for (const ev of demo.update(now)) {
-      const r = this.demoBuilder.handle(ev, { brush: fig.brush, color: fig.color, size: SIZES.m }, this.frame);
-      if (r.kind === 'none') continue;
-      this.liveDirty = true;
-      if (r.kind === 'move' && r.stroke.brush === 'sparks') this.renderer.emitSparks(r.from, r.to, r.stroke.color);
-      if (r.kind === 'end') {
-        this.demoStrokes = [...this.demoStrokes.slice(-3), r.stroke];
-        this.renderer.setStrokes(this.demoStrokes);
-      }
-    }
+  /** Starts (or restarts) the intro's hero loop, placed for the current view. */
+  private startHero(): void {
+    this.hero = null;
+    this.renderer.setLive([]);
+    this.renderer.setStrokes([]);
+    this.renderer.sparks.clear();
+    this.renderer.setFadeTau(0);
+    const drawing = this.heroDrawing;
+    if (!drawing || this.mode !== 'intro') return;
+    const timeline = heroTimeline(placeHero(drawing, visibleCanvasRect(this.frame, this.viewport)));
+    // With reduced motion, the finished picture, still.
+    if (this.reducedMotion) this.renderer.setStrokes(timeline.strokes);
+    else this.hero = { timeline, startedAt: this.now(), heads: new Map(), fading: false };
   }
 
-  private drawStaticDemo(): void {
-    for (const { figure, events } of DemoPen.staticEvents(this.now())) {
-      for (const ev of events) {
-        const r = this.demoBuilder.handle(ev, { brush: figure.brush, color: figure.color, size: SIZES.m }, this.frame);
-        if (r.kind === 'end') this.demoStrokes.push(r.stroke);
-      }
+  /** One frame of the hero loop: build up, hold, fade out together, start over. Returns the fade clock. */
+  private updateHero(now: number): number {
+    const hero = this.hero!;
+    const head = now - hero.startedAt;
+    const end = hero.timeline.duration;
+    if (head <= end) {
+      const { complete, active } = sampleTimeline(hero.timeline, head);
+      this.renderer.setStrokes(complete);
+      this.renderer.setLive(active);
+      this.emitStrokeSparks(active, hero.heads);
+    } else if (head > end + HERO_HOLD_MS && !hero.fading) {
+      hero.fading = true;
+      this.renderer.setLive([]);
+      this.renderer.setStrokes(heroExposure(hero.timeline.strokes, end + HERO_HOLD_MS));
+      // Down to about 5% (e^-3) by the end of the fade.
+      this.renderer.setFadeTau(HERO_FADE_MS / 3);
+    } else if (head <= end + HERO_HOLD_MS) {
+      this.renderer.setStrokes(hero.timeline.strokes);
+      this.renderer.setLive([]);
     }
-    this.renderer.setStrokes(this.demoStrokes);
+    if (head > end + HERO_HOLD_MS + HERO_FADE_MS) this.startHero();
+    return head;
+  }
+
+  /** Sparks brush strokes being drawn throw off particles where they grew since last frame. */
+  private emitStrokeSparks(active: readonly Stroke[], heads: Map<string, number>): void {
+    if (this.reducedMotion) return;
+    for (const s of active) {
+      if (s.brush !== 'sparks') continue;
+      const n = s.points.length;
+      const prev = heads.get(s.id) ?? 0;
+      if (n >= 2 && n > prev) this.renderer.emitSparks(s.points[Math.max(0, prev - 1)]!, s.points[n - 1]!, s.color);
+      heads.set(s.id, n);
+    }
   }
 
   /** Advances the timelapse; returns the playhead, which is the "now" for fading. */
@@ -1689,15 +1709,7 @@ export class Studio {
     const { complete, active } = sampleTimeline(rp.timeline, head);
     this.renderer.setStrokes(complete);
     this.renderer.setLive(active);
-    if (!this.reducedMotion) {
-      for (const s of active) {
-        if (s.brush !== 'sparks') continue;
-        const n = s.points.length;
-        const prev = rp.heads.get(s.id) ?? 0;
-        if (n >= 2 && n > prev) this.renderer.emitSparks(s.points[Math.max(0, prev - 1)]!, s.points[n - 1]!, s.color);
-        rp.heads.set(s.id, n);
-      }
-    }
+    this.emitStrokeSparks(active, rp.heads);
     if (head > rp.timeline.duration) this.stopReplay();
     return head;
   }
@@ -1840,20 +1852,12 @@ export class Studio {
     this.reducedMotion = reduced;
     this.renderer.setGrain(1, !reduced);
     if (reduced) this.renderer.sparks.clear();
-    if (this.mode !== 'intro') return;
-    // The intro's demo pen animates; with reduced motion it's a still drawing instead.
-    this.demo = null;
-    this.demoBuilder.finishAll();
-    this.demoStrokes = [];
-    this.renderer.setLive([]);
-    this.renderer.setStrokes([]);
-    this.renderer.setFadeTau(this.currentFadeTau());
-    if (reduced) this.drawStaticDemo();
-    else this.demo = new DemoPen(this.now() + 500);
+    // The hero animates; with reduced motion it's the finished picture, still.
+    if (this.mode === 'intro') this.startHero();
   }
 
   private currentFadeTau(): number {
-    if (this.mode === 'intro') return this.reducedMotion ? 0 : INTRO_FADE_TAU_MS;
+    if (this.mode === 'intro') return 0;
     return useStudioStore.getState().fade ? FADE_TAU_MS : 0;
   }
 
@@ -1876,5 +1880,7 @@ export class Studio {
     this.els.overlay.height = Math.round(this.viewport.height * this.dpr);
     this.overlayDirty = true;
     this.publishMenu();
+    // The hero is placed for the visible canvas, which a resize changes.
+    if (this.mode === 'intro' && this.heroDrawing) this.startHero();
   };
 }
