@@ -113,3 +113,46 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+
+  deploy:
+    name: Deploy
+    # The site goes live from main, once every other job has passed (docs/deployment.md).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [js, browsers, lighthouse, ml]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @afterglow/web build
+        env:
+          # The rooms server on Railway (apps/realtime/README.md).
+          VITE_REALTIME_URL: wss://realtime-production-67bb8097.up.railway.app
+          # Empty: the live site is built without Refine, which is off for now. Set it to the
+          # API's address to turn Refine on (docs/deployment.md).
+          VITE_API_URL: ''
+      # Uploads the build as a version, checks it on Cloudflare (pages, headers, Lighthouse),
+      # then makes it live.
+      - id: deploy
+        working-directory: apps/web
+        run: node scripts/deploy.mjs
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-deployed
+          path: apps/web/lighthouse
+          retention-days: 14
+          if-no-files-found: ignore
