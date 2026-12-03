@@ -365,3 +365,52 @@ These results back [ADR 0018](adr/0018-rooms.md).
 - **Other places.** The local rows are the software's own cost: encoding, the server's relay, and decoding. In the Railway rows, both clients ran on one machine in the western US, so each change made one round trip from there to Railway and back. People elsewhere see their own round trip; a plain ping to Railway's edge took 41–93 ms from there.
 - **Moving the server to California** (the owner's side of the country) took about 19 ms off the median. The rest is mostly the network between the clients and Railway.
 - **The studio's own pacing.** It sends live strokes at most 30 times a second, so a point can wait up to 33 ms before it's sent, plus up to one display frame to draw.
+
+## Core pipeline bench (Phase 7)
+
+The whole input pipeline, timed per frame and scored against the labels, with budgets that fail CI on a regression.
+
+**Reproduce:** `pnpm bench`, which runs in Node and times single frames. `pnpm bench -- --json` prints the full result, and the budgets are in [`fixtures/bench-budget.json`](../fixtures/bench-budget.json).
+
+The same code runs in a browser at `/bench/`. Browsers round their clocks to about 0.1 ms, far coarser than one frame, so the page times each recording's whole replay and reports the average per frame.
+
+**Method:**
+
+- Every recording in [`fixtures/sessions`](../fixtures/sessions) goes through the pipeline: hand identity, smoothing, pinch detection, tool gestures, and the menu.
+- A first pass warms up the JavaScript engine, and the second is timed.
+- The jitter, lag, F1, and broken-stroke metrics are the ones described above.
+
+**Setup:** MacBook Pro (Mac15,7), Apple M3 Pro, Node 22.20, 18 recordings (4,911 frames), 2026-12-03.
+
+| Measure                                                        | Result                             | Budget                   |
+| -------------------------------------------------------------- | ---------------------------------- | ------------------------ |
+| Pipeline time per frame, p50 / p95 / max                       | 0.005 / 0.009 / 0.28 ms            | p95 at most 0.25 ms      |
+| Still-hand jitter, raw and filtered                            | 0.44 and 0.24 px                   | filtered at most 0.25 px |
+| Filter lag on fast motion                                      | 20 ms                              | at most 25 ms            |
+| Pen-state F1, mean of the labeled recordings                   | 0.853                              | at least 0.84            |
+| Broken strokes per minute, mean of the recordings with pinches | 1.30                               | at most 1.5              |
+| Tool gestures                                                  | 12 of 14 detected, 1 false trigger | at most 1 false trigger  |
+
+How the budgets are set:
+
+- **The timing budget is generous** (about 25 times the result), because CI machines differ from this laptop. It catches a real slowdown, not noise. At 0.009 ms, the pipeline uses well under 0.1% of a 33 ms camera frame.
+- **The other budgets sit just past today's results.** Those measures don't depend on the machine, so any change to the pipeline that makes them worse fails.
+- **The one false trigger** is `10-open-palm`'s known gap ([ADR 0006](adr/0006-tool-gestures.md)).
+
+These means differ slightly from the summary table in "Input pipeline on the recorded fixtures" above. That table covers the first 15 recordings, and its broken-stroke rate counts all held pinches together. This bench averages per recording over all 18.
+
+## Initial download (Phase 7)
+
+The JavaScript a browser must fetch before a page can run: the entry module and everything it preloads, gzipped at level 9. Everything else loads on demand, after the page is up: the studio and its Three.js renderer, MediaPipe, the doodle model, the room code, and the recordings.
+
+**Reproduce:** `pnpm --filter @afterglow/web build && pnpm --filter @afterglow/web check:bundle`. CI runs the check after every build and fails above the brief's 250 KB budget.
+
+| Page                          | Initial JS, gzipped |
+| ----------------------------- | ------------------- |
+| Studio and landing page (`/`) | 91.9 KB             |
+| Filter Lab (`/lab/`)          | 89.9 KB             |
+| Pipeline bench (`/bench/`)    | 87.6 KB             |
+
+- **What's shared:** about 75 KB of each is shared: React and the parts of core every page uses.
+- **The studio chunk** (the pipeline and the Three.js renderer) is 164 KB gzipped. It starts loading as soon as the page does, but the landing page's text and buttons don't wait for it.
+- **Before that split** (Phase 7), the studio's first download was 261 KB, over budget.
