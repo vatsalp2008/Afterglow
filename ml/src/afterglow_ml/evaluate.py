@@ -2,6 +2,8 @@
 
 Scores an exported ONNX model with onnxruntime, the way the browser runs it:
 - top-1 and top-3 accuracy on the held-out Quick, Draw! test split, per class too;
+- what the studio would show: how often a guess is confident enough to appear, and
+  whether it's right;
 - the confusion matrix, as a table of the most-confused pairs and an SVG;
 - accuracy on doodles drawn in the air with Afterglow (``fixtures/doodles``,
   recorded with ``?record=doodles``), rasterized exactly as the studio does;
@@ -36,6 +38,28 @@ def score(logits: NDArray[np.float32], y: NDArray[np.int16], classes: tuple[str,
     top3 = (order[:, :3] == y[:, None]).any(axis=1)
     per_class = {c: float(top1[y == i].mean()) for i, c in enumerate(classes) if (y == i).any()}
     return Scores(float(top1.mean()), float(top3.mean()), per_class, len(y))
+
+
+# The studio shows a guess when the model gives it at least this probability
+# (MIN_GUESS in apps/web/src/studio/studio.ts).
+SHOW_GUESS = 0.55
+
+
+def shown_guesses(
+    logits: NDArray[np.float32], y: NDArray[np.int16], threshold: float = SHOW_GUESS
+) -> dict[str, float]:
+    """What the studio would show: the share of drawings whose guess is confident enough to
+    appear, right and wrong, and the mean probability given to the true class."""
+    shifted = np.exp(logits - logits.max(axis=1, keepdims=True))
+    p = shifted / shifted.sum(axis=1, keepdims=True)
+    shown = p.max(axis=1) >= threshold
+    right = p.argmax(axis=1) == y
+    return {
+        "threshold": threshold,
+        "shown_right": float((shown & right).mean()),
+        "shown_wrong": float((shown & ~right).mean()),
+        "mean_true_probability": float(p[np.arange(len(y)), y.astype(np.int64)].mean()),
+    }
 
 
 def confusion(logits: NDArray[np.float32], y: NDArray[np.int16], n: int) -> NDArray[np.int64]:
@@ -140,6 +164,7 @@ def evaluate(
         "model": model_path.name,
         "bytes": model_path.stat().st_size,
         "test": asdict(score(test_logits, test.y, classes)),
+        "test_shown": shown_guesses(test_logits, test.y),
         "top_confusions": top_confusions(matrix, classes),
         "latency_ms_cpu": latency_ms(model_path),
         "air": None,
@@ -151,8 +176,10 @@ def evaluate(
         mask = np.isin(test.y, np.unique(air.y))
         result["air"] = {
             **asdict(air_scores),
+            "shown": shown_guesses(air_logits, air.y),
             "people": people,
             "test_same_classes": asdict(score(test_logits[mask], test.y[mask], classes)),
+            "test_same_classes_shown": shown_guesses(test_logits[mask], test.y[mask]),
             "guesses": [
                 {"drawn": classes[int(t)], "guessed": classes[int(g)]}
                 for t, g in zip(air.y, air_logits.argmax(1), strict=True)

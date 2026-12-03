@@ -4,7 +4,7 @@ import numpy as np
 import torch
 
 from afterglow_ml.dataset import Split
-from afterglow_ml.evaluate import confusion, score, top_confusions
+from afterglow_ml.evaluate import confusion, score, shown_guesses, top_confusions
 from afterglow_ml.export import export_onnx, predict, session, to_input
 from afterglow_ml.model import DoodleNet, parameter_count
 from afterglow_ml.train import augment
@@ -49,6 +49,16 @@ def test_scores_count_top_1_top_3_and_confusions() -> None:
     assert matrix[2, 1] == 1 and matrix[1, 0] == 1
     worst = top_confusions(matrix, classes, k=1)[0]
     assert worst == {"drawn": "b", "guessed": "a", "share": 1.0}
+
+
+def test_shown_guesses_count_only_confident_ones() -> None:
+    # Confident and right, confident and wrong, and unsure (never shown).
+    logits = np.array([[5, 0, 0], [0, 5, 0], [0.1, 0, 0]], dtype=np.float32)
+    y = np.array([0, 0, 0], dtype=np.int16)
+    shares = shown_guesses(logits, y, threshold=0.55)
+    assert shares["shown_right"] == 1 / 3
+    assert shares["shown_wrong"] == 1 / 3
+    assert 0 < shares["mean_true_probability"] < 1
 
 
 def test_splits_hold_uint8_images() -> None:
